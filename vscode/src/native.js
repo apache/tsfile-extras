@@ -21,6 +21,7 @@
 
 const { spawn } = require('node:child_process');
 const path = require('node:path');
+const { readerText: t } = require('./i18n');
 
 // The type and category codes are the public TsFile 2.5.1 C enums.
 const types = [
@@ -66,9 +67,9 @@ function u32(n) {
 }
 
 function text(s) {
-  if (typeof s !== 'string' || s.includes('\0')) throw Error('Invalid TsFile name or filter');
+  if (typeof s !== 'string' || s.includes('\0')) throw Error(t('invalidName'));
   const b = Buffer.from(s);
-  if (b.length > maxFrame) throw Error('Request too large');
+  if (b.length > maxFrame) throw Error(t('requestSize'));
   return Buffer.concat([u32(b.length), b]);
 }
 
@@ -105,7 +106,7 @@ class Frame {
     const length = this.size();
     const start = this.pos;
     this.pos += length;
-    if (this.pos > this.data.length) throw Error('Truncated TsFile value');
+    if (this.pos > this.data.length) throw Error(t('truncated'));
     return this.data.subarray(start, this.pos);
   }
   text() {
@@ -142,7 +143,7 @@ class Frame {
       case 'BLOB':
         return '0x' + this.bytes().toString('hex');
       default:
-        throw Error('Unsupported TsFile data type ' + code);
+        throw Error(t('dataType', code));
     }
   }
 
@@ -158,7 +159,7 @@ class Frame {
           column.encoding = encodings[this.byte()];
           column.compression = codecs[this.byte()];
         }
-        if (!column.type || !column.kind) throw Error('Unsupported column ' + column.name);
+        if (!column.type || !column.kind) throw Error(t('column', column.name));
         columns.push(column);
       }
       schemas.push({ name, columns });
@@ -175,7 +176,7 @@ class Frame {
     }
     const objects = schemas.filter((o) => o.columns.length);
     objects.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-    if (!objects.length) throw Error('文件中没有可读的表或设备');
+    if (!objects.length) throw Error(t('noObjects'));
     return { model: table ? 'table' : 'tree', objects };
   }
 }
@@ -195,7 +196,7 @@ async function* frames(stream) {
       used = 0;
       if (target === header) {
         const length = header.readUInt32LE();
-        if (length > maxFrame) throw Error('Invalid TsFile frame size');
+        if (length > maxFrame) throw Error(t('frameSize'));
         if (length) {
           target = Buffer.allocUnsafe(length);
           continue;
@@ -256,7 +257,7 @@ class NativeReader {
         child.kill();
       });
       child.once('close', (code, reason) =>
-        resolve(Error(detail.trim() || 'TsFile backend exited (' + (reason || code) + ')'))
+        resolve(Error(detail.trim() ? t('backend', detail.trim()) : t('backendExit', reason || code)))
       );
     });
     const abort = () => child.kill('SIGKILL');
@@ -284,7 +285,7 @@ class NativeReader {
       child.stdin.write(request(src, limit));
       const header = await this.next(signal);
       const count = header.size();
-      if (count !== src.names.length + 1) throw Error('Unexpected TsFile result column count');
+      if (count !== src.names.length + 1) throw Error(t('columnCount'));
       const names = [];
       for (let i = 0; i < count; i++) {
         const column = header.text();
@@ -297,7 +298,7 @@ class NativeReader {
         );
       }
       if (new Set(names).size !== count || !src.names.every((n) => names.includes(n)))
-        throw Error('Unexpected TsFile result columns: ' + names.join(', '));
+        throw Error(t('columnNames', names.join(', ')));
       for (;;) {
         const frame = await this.next(signal);
         if (!frame) break;

@@ -21,6 +21,7 @@
 
 const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
+const { readerText: t } = require('./i18n');
 
 // Each process is tied to one editor document. Only the host supplies paths.
 async function* lines({ bin, file, signal }, args) {
@@ -53,7 +54,7 @@ async function* lines({ bin, file, signal }, args) {
     const { code, reason } = await exit;
     signal?.throwIfAborted();
     if (failure) throw failure;
-    if (code !== 0) throw Error(diagnostic.trim() || 'tsfile-cli ' + args[0] + ' (' + (reason || code) + ')');
+    if (code !== 0) throw Error(t('cli', args[0], diagnostic.trim() || reason || code));
   } finally {
     signal?.removeEventListener('abort', kill);
     input.close();

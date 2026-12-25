@@ -18,7 +18,7 @@
 -->
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{language}}">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -27,132 +27,137 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="{{base}}/viewer.css" />
-    <title>TsFile Viewer</title>
+    <title data-i18n="viewer"></title>
   </head>
   <body>
     <header>
       <svg class="logo" viewBox="0 0 24 24"><path d="M2 14h4l3-9 5 15 3-10 2 4h3" /></svg>
-      <strong id="file">TsFile Viewer</strong><span id="info"></span>
+      <strong id="file" data-i18n="viewer"></strong><span id="info"></span>
       <span class="spacer"></span>
       <div id="previewActions" hidden>
-        <button id="side" aria-controls="sidebar" aria-label="切换筛选侧栏" title="切换筛选侧栏">
+        <button
+          id="side"
+          aria-controls="sidebar"
+          data-i18n-aria-label="toggleFilters"
+          data-i18n-title="toggleFilters"
+        >
           <svg viewBox="0 0 16 16">
             <rect x="1.5" y="2" width="13" height="12" rx="1.5" />
             <path d="M6 2v12" />
           </svg>
         </button>
-        <select id="views" aria-label="本地视图">
-          <option value="">视图…</option>
+        <select id="views" data-i18n-aria-label="localViews">
+          <option value="" data-i18n="viewsMenu"></option>
         </select>
-        <select id="export" aria-label="导出" disabled>
-          <option value="">导出…</option>
-          <option value="csv">数据 · CSV</option>
-          <option value="json">数据 · JSON</option>
-          <option value="png">图表 · PNG</option>
-          <option value="svg">图表 · SVG</option>
+        <select id="export" data-i18n-aria-label="export" disabled>
+          <option value="" data-i18n="exportMenu"></option>
+          <option value="csv" data-i18n="dataCSV"></option>
+          <option value="json" data-i18n="dataJSON"></option>
+          <option value="png" data-i18n="chartPNG"></option>
+          <option value="svg" data-i18n="chartSVG"></option>
         </select>
       </div>
-      <button id="refresh" title="重新读取文件" aria-label="重新读取文件">
+      <button id="refresh" data-i18n-title="refresh" data-i18n-aria-label="refresh">
         <svg viewBox="0 0 16 16"><path d="M14 2v5H9M2.5 5A6 6 0 1 0 14 9M4 3.5A6 6 0 0 1 14 7" /></svg>
       </button>
     </header>
     <main id="workspace" hidden>
-      <nav id="tabs" aria-label="视图">
-        <button data-tab="data" aria-pressed="true">数据预览</button>
+      <nav id="tabs" data-i18n-aria-label="tabs">
+        <button data-tab="data" aria-pressed="true" data-i18n="dataPreview"></button>
         <button data-tab="schema">Schema</button>
-        <button data-tab="stats">统计</button>
-        <button data-tab="physical">物理结构</button>
+        <button data-tab="stats" data-i18n="statistics"></button>
+        <button data-tab="physical" data-i18n="physicalLayout"></button>
       </nav>
       <div id="preview">
         <aside id="sidebar">
-          <div class="section"><strong id="objectTitle"></strong><button id="allObjects">全选</button></div>
-          <input type="search" id="objectSearch" aria-label="搜索表或设备" placeholder="搜索表或设备" />
+          <div class="section"><strong id="objectTitle"></strong><button id="allObjects"></button></div>
+          <input type="search" id="objectSearch" />
           <div class="list" id="objects"></div>
           <section id="entityBox" hidden>
             <div class="section">
-              <strong id="entityTitle">设备</strong><button id="allEntities">清除选择</button>
+              <strong id="entityTitle"></strong><button id="allEntities" data-i18n="clearDevices"></button>
             </div>
             <input
               type="search"
               id="entitySearch"
-              aria-label="按 TAG 搜索设备"
-              placeholder="按 TAG 搜索设备"
+              data-i18n-aria-label="searchDevices"
+              data-i18n-placeholder="searchDevices"
             />
             <div id="entities" class="list"></div>
-            <button id="readEntities" class="link">列出所有设备</button>
+            <button id="readEntities" class="link" data-i18n="listDevices"></button>
             <div class="hint" id="entityHint"></div>
           </section>
-          <div class="section"><strong id="fieldTitle">测点</strong><button id="allFields">全选</button></div>
-          <input type="search" id="fieldSearch" aria-label="搜索测点" placeholder="搜索测点" />
+          <div class="section"><strong id="fieldTitle"></strong><button id="allFields"></button></div>
+          <input type="search" id="fieldSearch" />
           <div class="list" id="fields"></div>
-          <div class="hint" id="fieldHint">未勾选时读取全部测点</div>
+          <div class="hint" id="fieldHint"></div>
         </aside>
         <section id="data">
           <div id="toolbar">
-            <select id="unit" aria-label="时间显示精度" title="选择 UTC 显示精度。文件时间单位可在筛选中指定">
-              <option value="raw">原始时间</option>
-              <option value="ms">毫秒 · UTC</option>
-              <option value="us">微秒 · UTC</option>
-              <option value="ns">纳秒 · UTC</option>
-              <option value="s">秒 · UTC</option>
+            <select id="unit" data-i18n-aria-label="precision" data-i18n-title="precisionHint">
+              <option value="raw" data-i18n="rawTime"></option>
+              <option value="ms" data-i18n="msUTC"></option>
+              <option value="us" data-i18n="usUTC"></option>
+              <option value="ns" data-i18n="nsUTC"></option>
+              <option value="s" data-i18n="sUTC"></option>
             </select>
-            <input id="start" aria-label="开始时间" placeholder="开始时间" inputmode="numeric" /><span
-              >—</span
-            >
-            <input id="end" aria-label="结束时间" placeholder="结束时间" inputmode="numeric" />
-            <button id="filters" class="bordered" aria-expanded="false">筛选</button>
-            <button id="apply" class="primary" title="按当前条件读取完整范围">查询全部</button>
-            <button id="reset" class="link">重置</button>
+            <input id="start" inputmode="numeric" /><span>—</span>
+            <input id="end" inputmode="numeric" />
+            <button id="filters" class="bordered" aria-expanded="false" data-i18n="filters"></button>
+            <button id="apply" class="primary" data-i18n-title="applyHint" data-i18n="queryAll"></button>
+            <button id="reset" class="link" data-i18n="reset"></button>
           </div>
           <div id="advanced" hidden>
             <div class="line">
               <label
-                >文件时间单位
-                <select id="sourceUnit" title="根据时间戳量级推断。若日期与预期不符，请手动指定">
-                  <option value="auto">自动推断</option>
-                  <option value="s">秒 (s)</option>
-                  <option value="ms">毫秒 (ms)</option>
-                  <option value="us">微秒 (us)</option>
-                  <option value="ns">纳秒 (ns)</option>
+                ><span data-i18n="fileUnit"></span>
+                <select id="sourceUnit" data-i18n-title="fileUnitHint">
+                  <option value="auto" data-i18n="auto"></option>
+                  <option value="s" data-i18n="seconds"></option>
+                  <option value="ms" data-i18n="milliseconds"></option>
+                  <option value="us" data-i18n="microseconds"></option>
+                  <option value="ns" data-i18n="nanoseconds"></option>
                 </select>
               </label>
               <div class="line" id="dates" hidden>
                 <span>UTC</span
-                ><input type="datetime-local" step="0.001" id="from" aria-label="UTC 开始时间" />
-                <input type="datetime-local" step="0.001" id="to" aria-label="UTC 结束时间" />
+                ><input type="datetime-local" step="0.001" id="from" data-i18n-aria-label="fromUTC" />
+                <input type="datetime-local" step="0.001" id="to" data-i18n-aria-label="toUTC" />
               </div>
             </div>
             <div class="line">
-              <select id="valueField" aria-label="数值筛选列"></select>
-              <input id="min" aria-label="最小值" placeholder="最小值" /><span>—</span
-              ><input id="max" aria-label="最大值" placeholder="最大值" />
+              <select id="valueField" data-i18n-aria-label="valueField"></select>
+              <input id="min" data-i18n-aria-label="min" data-i18n-placeholder="min" /><span>—</span
+              ><input id="max" data-i18n-aria-label="max" data-i18n-placeholder="max" />
             </div>
             <div id="tableFilters">
               <div class="line">
-                <button id="tagAdd" class="bordered">＋ TAG 条件</button>
-                <select id="match" aria-label="TAG 组合">
-                  <option value="all">全部满足</option>
-                  <option value="any">任一满足</option>
+                <button id="tagAdd" class="bordered" data-i18n="addTag"></button>
+                <select id="match" data-i18n-aria-label="matchTags">
+                  <option value="all" data-i18n="matchAll"></option>
+                  <option value="any" data-i18n="matchAny"></option>
                 </select>
               </div>
               <div id="tagRows"></div>
-              <button id="pickDevices" class="link">选择设备</button>
+              <button id="pickDevices" class="link" data-i18n="selectDevices"></button>
             </div>
           </div>
           <div class="chartbar">
-            <button id="toggleChart" aria-expanded="true">▾ 趋势</button>
-            <select id="aggregation" aria-label="聚合">
-              <option value="raw">原始点</option>
-              <option value="avg">平均值</option>
-              <option value="min">最小值</option>
-              <option value="max">最大值</option>
-              <option value="count">非空计数</option>
+            <button id="toggleChart" aria-expanded="true" data-i18n="trendOpen"></button>
+            <select id="aggregation" data-i18n-aria-label="aggregation">
+              <option value="raw" data-i18n="rawPoints"></option>
+              <option value="avg" data-i18n="average"></option>
+              <option value="min" data-i18n="min"></option>
+              <option value="max" data-i18n="max"></option>
+              <option value="count" data-i18n="nonNullCount"></option>
             </select>
             <label id="windowLabel" hidden
-              >窗口 <input id="window" value="60000" inputmode="numeric" /><span id="windowUnit"></span
+              ><span data-i18n="window"></span> <input id="window" value="60000" inputmode="numeric" /><span
+                id="windowUnit"
+              ></span
             ></label>
             <label
-              >点数
+              ><span data-i18n="points"></span>
               <select id="points">
                 <option>100</option>
                 <option>500</option>
@@ -161,17 +166,17 @@
                 <option>10000</option>
               </select></label
             >
-            <button id="chartPick" class="bordered" aria-expanded="false">选择曲线</button>
+            <button id="chartPick" class="bordered" aria-expanded="false" data-i18n="selectSeries"></button>
             <span id="chartNote"></span>
           </div>
           <div id="chartChoices" hidden></div>
           <div id="graph">
             <div id="plot"></div>
-            <div id="noChart" hidden>没有可绘制的数值。可尝试非空计数。</div>
+            <div id="noChart" hidden data-i18n="noChart"></div>
           </div>
           <div id="drill" hidden>
-            <span></span><button id="detail" class="link">查看原始行</button
-            ><button id="closeDrill">×</button>
+            <span></span><button id="detail" class="link" data-i18n="originalRow"></button
+            ><button id="closeDrill" data-i18n-aria-label="close">×</button>
           </div>
           <div class="scroller" id="rows"></div>
         </section>
@@ -180,16 +185,16 @@
         <div id="metaBar">
           <div id="summary"></div>
           <div class="line">
-            <select id="schemaMode" aria-label="模型视图" hidden>
-              <option value="tables">表结构</option>
-              <option value="devices">设备测点</option>
+            <select id="schemaMode" data-i18n-aria-label="schemaMode" hidden>
+              <option value="tables" data-i18n="tablesMode"></option>
+              <option value="devices" data-i18n="deviceMode"></option>
             </select>
-            <select id="level" aria-label="结构层级" hidden>
+            <select id="level" data-i18n-aria-label="level" hidden>
               <option value="groups">ChunkGroup</option>
               <option value="chunks">Chunk</option>
               <option value="pages">Page</option>
             </select>
-            <input type="search" id="search" aria-label="搜索元数据" />
+            <input type="search" id="search" data-i18n-aria-label="searchMeta" />
           </div>
         </div>
         <div class="scroller" id="metadata"></div>
@@ -197,31 +202,38 @@
     </main>
     <footer>
       <div id="status">
-        <div id="busy" hidden><span role="status"></span><button class="link" id="cancel">取消</button></div>
+        <div id="busy" hidden>
+          <span role="status"></span><button class="link" id="cancel" data-i18n="cancel"></button>
+        </div>
         <div id="message" hidden>
-          <span role="status"></span><button id="dismiss" aria-label="关闭">×</button>
+          <span role="status"></span><button id="dismiss" data-i18n-aria-label="close">×</button>
         </div>
         <div id="result" hidden>
           <span id="range"></span>
-          <span id="limited" hidden><span></span><button class="link" id="loadAll">载入全部</button></span>
+          <span id="limited" hidden
+            ><span></span><button class="link" id="loadAll" data-i18n="loadAll"></button
+          ></span>
         </div>
         <span id="hits"></span>
       </div>
       <div id="pagination" hidden>
-        <label>每页 <input type="number" min="1" max="1000" value="100" id="size" /></label>
-        <label>偏移 <input type="number" min="0" value="0" id="offset" /></label>
-        <button id="prev" aria-label="上一页">‹</button><span id="page"></span
-        ><button id="next" aria-label="下一页">›</button>
+        <label
+          ><span data-i18n="pageSize"></span> <input type="number" min="1" max="1000" value="100" id="size"
+        /></label>
+        <label><span data-i18n="offset"></span> <input type="number" min="0" value="0" id="offset" /></label>
+        <button id="prev" data-i18n-aria-label="prev">‹</button><span id="page"></span
+        ><button id="next" data-i18n-aria-label="next">›</button>
       </div>
     </footer>
     <dialog id="dialog">
       <div class="line">
-        <strong>数据点详情</strong><span class="spacer"></span
-        ><button id="closeDialog" aria-label="关闭详情">×</button>
+        <strong data-i18n="details"></strong><span class="spacer"></span
+        ><button id="closeDialog" data-i18n-aria-label="closeDetails">×</button>
       </div>
       <dl id="pairs"></dl>
     </dialog>
     <script nonce="{{nonce}}" src="{{base}}/vendor/echarts.min.js"></script>
+    <script nonce="{{nonce}}" src="{{base}}/i18n.js"></script>
     <script nonce="{{nonce}}" src="{{base}}/chart.js"></script>
     <script nonce="{{nonce}}" src="{{base}}/grid.js"></script>
     <script nonce="{{nonce}}" src="{{base}}/viewer.js"></script>

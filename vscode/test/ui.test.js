@@ -29,6 +29,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { JSDOM } = require('jsdom');
 const { executable } = require('../src/native');
 const { Reader } = require('../src/reader');
+const { languageFor } = require('../src/i18n');
 const web = (name) => readFileSync(resolve(__dirname, '../web', name), 'utf8');
 
 async function until(predicate) {
@@ -38,7 +39,7 @@ async function until(predicate) {
   }
   assert.ok(predicate(), 'UI did not finish updating: ' + String(predicate));
 }
-async function setup(t, model) {
+async function setup(t, model, language) {
   let file = resolve(__dirname, './fixtures/complex_' + model + '.tsfile');
   let dir;
   if (model === 'pumps' || model === 'signals') {
@@ -69,7 +70,9 @@ async function setup(t, model) {
     }
   }
   const reader = new Reader(file);
-  const dom = new JSDOM(web('index.html'), { runScripts: 'outside-only' });
+  const dom = new JSDOM(web('index.html').replace('{{language}}', languageFor(language)), {
+    runScripts: 'outside-only',
+  });
   const w = dom.window,
     doc = w.document,
     $ = (id) => doc.getElementById(id);
@@ -138,14 +141,14 @@ async function setup(t, model) {
   });
   // Load the same scripts and message boundary as the packaged Webview.
   const vm = require('node:vm');
-  for (const name of ['chart.js', 'grid.js', 'viewer.js'])
+  for (const name of ['i18n.js', 'chart.js', 'grid.js', 'viewer.js'])
     vm.runInContext(web(name), dom.getInternalVMContext(), { filename: name });
   await until(() => charts.length);
   return { $, doc, tab, charts, events, change, w, api };
 }
 
 test('progress shares the footer with the range, skips fast reads and stops on cancellation', async (t) => {
-  const { $, doc, w, api } = await setup(t, 'tree');
+  const { $, doc, w, api } = await setup(t, 'tree', 'zh-cn');
   const status = doc.querySelector('footer #status');
   for (const id of ['range', 'limited', 'busy', 'cancel', 'message']) assert.ok(status.contains($(id)));
   const range = $('range').textContent;
@@ -165,7 +168,7 @@ test('progress shares the footer with the range, skips fast reads and stops on c
   reply({ id, progress: 16384 });
   assert.ok($('busy').hidden);
   await until(() => !$('busy').hidden);
-  assert.equal($('busy').firstElementChild.textContent, '已读取 ' + (16384).toLocaleString() + ' 行…');
+  assert.equal($('busy').firstElementChild.textContent, '已读取 ' + (16384).toLocaleString('zh-CN') + ' 行…');
   $('cancel').click();
   assert.equal(sent.at(-1).type, 'cancel');
   assert.ok($('busy').hidden);
@@ -179,7 +182,7 @@ test('progress shares the footer with the range, skips fast reads and stops on c
 });
 
 test('large SVG plots retain line data, isolated markers and the omitted series count', async (t) => {
-  const { $, charts, w } = await setup(t, 'tree');
+  const { $, charts, w } = await setup(t, 'tree', 'zh-CN');
   const points = Array.from({ length: 1000 }, (_, i) => ({ t: String(i), v: i }));
   const series = Array.from({ length: 12 }, (_, i) => ({ name: 'device' + i, data: points }));
   series[1].data = points.map((p, i) => (i === 1 || i === 3 ? { ...p, v: null } : p));
@@ -221,7 +224,7 @@ test('pumps: checking pressure then temperature plots both stations for each fie
 });
 
 test('pumps: seconds display preserves millisecond timestamps and filters', async (t) => {
-  const { $, charts, change, events } = await setup(t, 'pumps');
+  const { $, charts, change, events } = await setup(t, 'pumps', 'zh-cn');
   const time = () => $('rows').querySelector('tbody td');
   const raw = String(Date.UTC(2026, 11, 17, 9));
   assert.equal(time().textContent, raw);
@@ -232,7 +235,8 @@ test('pumps: seconds display preserves millisecond timestamps and filters', asyn
   assert.equal(plot.xAxis.axisLabel.formatter(0), '09:00:00');
   assert.equal(plot.xAxis.axisLabel.formatter(3590000), '09:59:50');
   assert.match(plot.tooltip.formatter([{ data: plot.series[0].data[0] }]), /^2026-12-17 09:00:00\n/);
-  assert.match($('start').placeholder, /ms/);
+  assert.equal($('start').placeholder, '开始 (ms)');
+  assert.equal($('start').ariaLabel, '开始时间 (ms)');
   assert.equal($('windowUnit').textContent, 'ms');
   events[0]({ data: plot.series[0].data[0], seriesName: plot.series[0].name });
   assert.match($('drill').textContent, /2026-12-17 09:00:00/);
@@ -304,7 +308,7 @@ test('tree Webview plots the selected measurements together and resets on clear'
 });
 
 test('metadata searches the whole file without changing the preview sidebar or projection', async (t) => {
-  const { $, doc, tab, change, w } = await setup(t, 'tree');
+  const { $, doc, tab, change, w } = await setup(t, 'tree', 'zh-cn');
   const visible = (el) => !el.closest('[hidden]');
   const find = () => w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'f', metaKey: true }));
   const field = $('fields').querySelector('input[value="xx_double"]');
@@ -341,7 +345,7 @@ test('metadata searches the whole file without changing the preview sidebar or p
 });
 
 test('tree Webview: multi-selection, page drill-down, time and physical views', async (t) => {
-  const { $, doc, tab, charts, events, change } = await setup(t, 'tree');
+  const { $, doc, tab, charts, events, change } = await setup(t, 'tree', 'zh');
   assert.match($('info').textContent, /树模型/);
   $('allObjects').click();
   await until(() => $('range').textContent.includes('60 行'));
@@ -371,7 +375,7 @@ test('tree Webview: multi-selection, page drill-down, time and physical views', 
 });
 
 test('table Webview counts and selects devices outside the first 5,000 rows', async (t) => {
-  const { $, tab, change } = await setup(t, 'signals');
+  const { $, tab, change } = await setup(t, 'signals', 'zh-cn');
   assert.equal($('objectTitle').textContent, '表 · 1');
   assert.equal($('fieldTitle').textContent, '字段 · 1');
   assert.equal($('entityTitle').textContent, '设备 · 2');
@@ -399,7 +403,7 @@ test('table Webview counts and selects devices outside the first 5,000 rows', as
 });
 
 test('table Webview: named tags, no cross-device line, filters and schema switch', async (t) => {
-  const { $, tab, charts, change } = await setup(t, 'table');
+  const { $, tab, charts, change } = await setup(t, 'table', 'zh-cn');
   $('objects').querySelectorAll('input')[1].click();
   await until(() => $('rows').textContent.includes('rack1'));
   assert.equal(charts.at(-1).series.length, 15);
@@ -436,7 +440,7 @@ test('table Webview: named tags, no cross-device line, filters and schema switch
 });
 
 test('saved table view restores the selected table, TAG rules and timestamp unit', async (t) => {
-  const { $, change } = await setup(t, 'table');
+  const { $, change } = await setup(t, 'table', 'zh-cn');
   $('objects').querySelectorAll('input')[1].click();
   await until(() => $('rows').textContent.includes('rack1'));
   $('filters').click();
@@ -463,4 +467,65 @@ test('saved table view restores the selected table, TAG rules and timestamp unit
   assert.equal($('unit').value, 'ms');
   assert.equal($('sourceUnit').value, 's');
   assert.equal($('rows').querySelector('tbody td').textContent, rendered);
+});
+
+test('the viewer defaults to English and follows Chinese display languages', async (t) => {
+  for (const locale of [undefined, '', 'en', 'en-US', 'ja', 'fr-CA']) assert.equal(languageFor(locale), 'en');
+  for (const locale of ['zh', 'zh-cn', 'zh-TW', 'ZH-Hans']) assert.equal(languageFor(locale), 'zh-CN');
+
+  const { $, doc, tab, change, w } = await setup(t, 'table', 'fr');
+  assert.equal(doc.documentElement.lang, 'en');
+  assert.equal(doc.title, 'TsFile Viewer');
+  assert.equal($('side').getAttribute('aria-label'), 'Toggle filter sidebar');
+  assert.equal($('refresh').title, 'Reload file');
+  assert.equal($('apply').textContent, 'Query all');
+  assert.equal($('objectSearch').placeholder, 'Search tables');
+  assert.equal($('fieldSearch').placeholder, 'Search fields');
+  assert.match($('info').textContent, /Table model/);
+  assert.equal($('range').textContent, 'Rows 1–20 / 20');
+  $('toggleChart').click();
+  assert.equal($('toggleChart').textContent, '▸ Trend');
+  $('filters').click();
+  $('tagAdd').click();
+  assert.equal($('tagRows').querySelector('button').textContent, 'Remove');
+  assert.doesNotMatch(doc.body.outerHTML, /\p{Script=Han}/u);
+
+  tab('schema');
+  await until(() => $('workspace').getAttribute('aria-busy') === 'false');
+  assert.match($('metadata').textContent, /Column name/);
+  change('schemaMode', 'devices');
+  await until(() => $('hits').textContent === 'Total 21');
+  assert.match($('summary').textContent, /Time series/);
+  change('search', 'missing', 'input');
+  assert.equal($('hits').textContent, 'Matches 0 / 21');
+  assert.equal($('metadata').textContent, 'No matching data');
+  tab('stats');
+  assert.match($('metadata').textContent, /Non-null/);
+  tab('physical');
+  await until(() => $('summary').textContent.includes('File time range'));
+  assert.match($('metadata').textContent, /Chunks/);
+  assert.doesNotMatch(doc.body.outerHTML, /\p{Script=Han}/u);
+
+  // A translated UI must never change user data, even when it looks like a message key.
+  const saved = [{ name: '温度 {0} <pump>' }, { name: 'queryAll' }];
+  w.dispatchEvent(new w.MessageEvent('message', { data: { type: 'views', saved } }));
+  assert.equal($('views').options[1].textContent, saved[0].name);
+  assert.equal($('views').options[2].textContent, saved[1].name);
+  assert.equal($('views').querySelector('pump'), null);
+  assert.equal($('views').options[3].textContent, 'Save current view…');
+});
+
+test('Chinese controls keep their accessible labels, validation and protocol values', async (t) => {
+  const { $, doc, change } = await setup(t, 'tree', 'zh-tw');
+  assert.equal(doc.documentElement.lang, 'zh-CN');
+  assert.equal(doc.title, 'TsFile 查看器');
+  assert.equal($('side').getAttribute('aria-label'), '切换筛选侧栏');
+  assert.equal($('refresh').title, '重新读取文件');
+  assert.equal($('apply').textContent, '查询全部');
+  assert.equal($('objectSearch').placeholder, '搜索设备');
+  assert.equal($('fieldSearch').placeholder, '搜索测点');
+  assert.equal($('aggregation').value, 'raw');
+  assert.equal($('aggregation').selectedOptions[0].textContent, '原始点');
+  change('size', '0');
+  assert.match($('message').textContent, /每页需要/);
 });

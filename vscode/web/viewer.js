@@ -71,13 +71,13 @@
     const id = ++seq;
     request = { type, ...extra };
     progressText = {
-      open: '正在读取文件结构…',
-      query: '正在读取数据…',
-      structure: '正在分析文件…',
-      stats: '正在读取统计…',
-      codecs: '正在读取编码与压缩方式…',
-      export: '正在导出完整筛选结果…',
-      image: '正在保存图表…',
+      open: t('readingCatalog'),
+      query: t('readingRows'),
+      structure: t('readingLayout'),
+      stats: t('readingStats'),
+      codecs: t('readingCodecs'),
+      export: t('exporting'),
+      image: t('savingChart'),
     }[type];
     // Keep the row count for quick requests and coalesce frequent progress events.
     $('workspace').setAttribute('aria-busy', 'true');
@@ -127,9 +127,8 @@
     tagNames = cols.filter((c) => c.kind === 'TAG').map((c) => c.name);
     const names = available.map((c) => c.name);
     state.fields = state.fields.filter((c) => names.includes(c));
-    const label = isTable() ? '字段' : '测点';
-    $('fieldTitle').textContent = label + ' · ' + names.length;
-    $('fieldSearch').placeholder = '搜索' + label;
+    $('fieldTitle').textContent = t(isTable() ? 'fields' : 'measurements') + ' · ' + names.length;
+    $('fieldSearch').placeholder = t(isTable() ? 'searchFields' : 'searchMeasurements');
     $('fieldSearch').ariaLabel = $('fieldSearch').placeholder;
     list(
       'fields',
@@ -148,14 +147,13 @@
     const numeric = cols.filter((c) => ['INT32', 'INT64', 'FLOAT', 'DOUBLE', 'TIMESTAMP'].includes(c.type));
     option(
       'valueField',
-      [['', '任一数值列'], ...numeric.map((c) => [c.name, c.name])],
+      [['', t('anyNumeric')], ...numeric.map((c) => [c.name, c.name])],
       $('valueField').value
     );
-    $('allFields').textContent = state.fields.length ? '清除' : '全选';
-    const label = isTable() ? '字段' : '测点';
+    $('allFields').textContent = state.fields.length ? t('clear') : t('selectAll');
     $('fieldHint').textContent = state.fields.length
-      ? '已选 ' + state.fields.length + ' 个' + label
-      : '未勾选时读取全部' + label;
+      ? t(isTable() ? 'selectedFields' : 'selectedMeasurements', state.fields.length)
+      : t(isTable() ? 'allFields' : 'allMeasurements');
     // A sidebar change follows the projected fields. An explicit empty curve selection means all.
     if (state.chartFields === null)
       state.chartFields = state.fields.length ? [...state.fields] : numeric.slice(0, 1).map((c) => c.name);
@@ -165,12 +163,15 @@
       cols.map((c) => [c.name, c.name]),
       state.chartFields
     );
-    $('chartChoices').prepend(node('span', '未勾选时显示全部'));
+    $('chartChoices').prepend(node('span', t('allSeries')));
   }
   function updateObjects() {
-    $('objectTitle').textContent = (isTable() ? '表' : '设备') + ' · ' + state.catalog.objects.length;
+    $('objectTitle').textContent = t(isTable() ? 'tables' : 'devices') + ' · ' + state.catalog.objects.length;
+    $('objectSearch').placeholder = t(isTable() ? 'searchTables' : 'searchTreeDevices');
+    $('objectSearch').ariaLabel = $('objectSearch').placeholder;
     $('allObjects').hidden = isTable();
-    $('allObjects').textContent = state.objects.length === state.catalog.objects.length ? '仅首个' : '全选';
+    $('allObjects').textContent =
+      state.objects.length === state.catalog.objects.length ? t('firstOnly') : t('selectAll');
     list(
       'objects',
       state.catalog.objects.map((o) => [o.name, o.name]),
@@ -183,8 +184,8 @@
   function entityHint() {
     $('allEntities').hidden = !state.entities.length;
     $('entityHint').textContent = state.entities.length
-      ? '已选 ' + state.entities.length + ' 个设备'
-      : '未勾选时不按设备筛选';
+      ? t('selectedDevices', state.entities.length)
+      : t('allDevices');
   }
   function updateEntities(loaded) {
     const table = selectedObjects()[0];
@@ -199,8 +200,8 @@
       ];
     }
     entities ??= loaded;
-    $('entityTitle').textContent = '设备 · ' + table.deviceCount;
-    $('entitySearch').placeholder = '搜索 ' + tagNames.join(' / ');
+    $('entityTitle').textContent = t('devices') + ' · ' + table.deviceCount;
+    $('entitySearch').placeholder = t('searchTags', tagNames.join(' / '));
     $('readEntities').hidden = entities.length >= table.deviceCount;
     entityHint();
     if (entities === allEntities) return;
@@ -239,19 +240,19 @@
       name = node('select'),
       op = node('select'),
       value = node('input'),
-      del = node('button', '移除', 'link');
-    name.ariaLabel = 'TAG 列';
-    op.ariaLabel = '比较方式';
-    value.ariaLabel = 'TAG 值';
+      del = node('button', t('remove'), 'link');
+    name.ariaLabel = t('tagColumn');
+    op.ariaLabel = t('comparison');
+    value.ariaLabel = t('tagValue');
     for (const key of tagNames) name.add(new Option(key, key));
     for (const [k, v] of [
-      ['eq', '等于'],
-      ['neq', '不等于'],
-      ['is-null', '为 NULL'],
-      ['not-null', '非 NULL'],
+      ['eq', t('equal')],
+      ['neq', t('notEqual')],
+      ['is-null', t('isNull')],
+      ['not-null', t('notNull')],
     ])
       op.add(new Option(v, k));
-    value.placeholder = '值（可为空字符串）';
+    value.placeholder = t('valueHint');
     del.onclick = () => {
       row.remove();
       filtered();
@@ -267,8 +268,8 @@
   function options() {
     const size = Number($('size').value),
       offset = Number($('offset').value);
-    if (!Number.isInteger(size) || size < 1 || size > 1000) throw Error('每页需要 1 至 1000 行');
-    if (!Number.isSafeInteger(offset) || offset < 0) throw Error('偏移需要非负整数');
+    if (!Number.isInteger(size) || size < 1 || size > 1000) throw Error(t('invalidPageSize'));
+    if (!Number.isSafeInteger(offset) || offset < 0) throw Error(t('invalidOffset'));
     const bounds = {};
     for (const key of ['start', 'end', 'min', 'max']) bounds[key] = $(key).value.trim();
     const tags = Array.from($('tagRows').children, (row) => {
@@ -325,7 +326,7 @@
     for (const button of $('tabs').children)
       button.setAttribute('aria-pressed', String(button.dataset.tab === tab));
     $('search').value = '';
-    $('search').placeholder = '搜索元数据…';
+    $('search').placeholder = t('searchMeta') + '…';
   }
   function openTab(tab) {
     clearTimeout(timer);
@@ -357,7 +358,7 @@
       if (!row) return;
       $('drill').firstElementChild.textContent =
         timeText(row.values[0], time) + '   ·   ' + (row.entity === '[]' ? state.objects[0] : row.entity);
-      $('detail').textContent = '查看原始行';
+      $('detail').textContent = t('originalRow');
       return;
     }
     const { point, name } = drill;
@@ -368,8 +369,8 @@
       when +
       '   ·   ' +
       (point.v ?? 'NULL') +
-      (point.end ? '   ·   ' + point.n + ' 个非空值' : '');
-    $('detail').textContent = point.end ? '查看代表行' : '查看原始行';
+      (point.end ? '   ·   ' + t('nonNullValues', point.n) : '');
+    $('detail').textContent = point.end ? t('representativeRow') : t('originalRow');
   }
   function inspect(point, name) {
     drill = { point, name };
@@ -395,12 +396,12 @@
     if (drill && drill.point.end) {
       const point = drill.point;
       $('pairs').prepend(
-        node('dt', '聚合窗口'),
+        node('dt', t('aggregationWindow')),
         node('dd', point.t + ' … ' + point.end),
-        node('dt', '聚合结果'),
+        node('dt', t('aggregationResult')),
         node('dd', String(point.v ?? 'NULL')),
-        node('dt', '原始行'),
-        node('dd', '以下为窗口中的代表行')
+        node('dt', t('sourceRow')),
+        node('dd', t('representativeHint'))
       );
     }
     $('dialog').showModal();
@@ -409,14 +410,13 @@
     const { total, offset, size, rows, columns, truncated } = data;
     $('limited').hidden = !truncated;
     if (truncated) {
-      const coverage = tagNames.length
-        ? ' · 设备 ' + data.entities.length + '/' + selectedObjects()[0].deviceCount
-        : '';
-      $('limited').querySelector('span').textContent = '预览' + coverage;
-      $('limited').title = '每个对象仅预览前 5,000 行。值域筛选和曲线限于预览范围。';
+      $('limited').querySelector('span').textContent = tagNames.length
+        ? t('coverage', data.entities.length, selectedObjects()[0].deviceCount)
+        : t('preview');
+      $('limited').title = t('previewHint');
     }
     $('offset').value = offset;
-    $('range').textContent = (total ? offset + 1 : 0) + '–' + (offset + rows.length) + ' / ' + total + ' 行';
+    $('range').textContent = t('range', total ? offset + 1 : 0, offset + rows.length, total);
     $('page').textContent = (total ? Math.floor(offset / size) + 1 : 0) + ' / ' + Math.ceil(total / size);
     $('prev').disabled = offset === 0;
     $('next').disabled = offset + size >= total;
@@ -438,16 +438,19 @@
     const unit = $('unit').value;
     const input = $('sourceUnit');
     const source = input.value === 'auto' ? inferredUnit || unit : input.value;
-    input.options[0].textContent = inferredUnit ? '自动推断 · ' + inferredUnit : '自动（跟随显示精度）';
+    input.options[0].textContent = inferredUnit ? t('auto') + ' · ' + inferredUnit : t('autoDisplay');
     if (time?.source !== source) {
       for (const id of ['from', 'to']) $(id).value = '';
     }
     time = { unit, source };
     $('dates').hidden = unit === 'raw';
-    $('windowUnit').textContent = source === 'raw' ? '原始单位' : source;
+    $('windowUnit').textContent = source === 'raw' ? t('rawUnit') : source;
     const suffix = source === 'raw' ? '' : ' (' + source + ')';
-    $('start').placeholder = '开始时间' + suffix;
-    $('end').placeholder = '结束时间' + suffix;
+    for (const id of ['start', 'end']) {
+      const input = $(id);
+      input.placeholder = t(suffix ? id + 'Short' : id) + suffix;
+      input.ariaLabel = input.title = t(id) + suffix;
+    }
   }
   function setUnit() {
     updateTimeControls();
@@ -497,23 +500,23 @@
     option(
       'views',
       [
-        ['', '视图…'],
+        ['', t('viewsMenu')],
         ...saved.map((v, i) => [String(i), v.name]),
-        ['save', '保存当前视图…'],
-        ...(saved.length ? [['remove', '删除已保存的视图…']] : []),
+        ['save', t('saveView')],
+        ...(saved.length ? [['remove', t('deleteView')]] : []),
       ],
       ''
     );
   }
   function restoreView({ q, unit }) {
     const names = new Set(state.catalog.objects.map((o) => o.name));
-    if (!q.objects.every((n) => names.has(n))) return note('此视图的表或设备已不存在', true);
+    if (!q.objects.every((n) => names.has(n))) return note(t('missingObjects'), true);
     const current = state.catalog.objects.filter((o) => q.objects.includes(o.name)).flatMap((o) => o.columns);
     if (
       !q.fields.every((n) => current.some((c) => c.name === n)) ||
       !q.tags.every((t) => current.some((c) => c.name === t.name && c.kind === 'TAG'))
     )
-      return note('文件结构已变化，请重新选择测点或 TAG', true);
+      return note(t('schemaChanged'), true);
     for (const key of ['objects', 'fields', 'chartFields', 'entities', 'sort', 'full']) state[key] = q[key];
     for (const id of ['start', 'end', 'min', 'max', 'size', 'window', 'points', 'match']) $(id).value = q[id];
     $('unit').value = unit;
@@ -565,7 +568,7 @@
     }
     if (!msg || msg.id !== seq) return;
     if (msg.progress != null) {
-      progressText = '已读取 ' + msg.progress.toLocaleString() + ' 行…';
+      progressText = t('progress', msg.progress.toLocaleString(language));
       return;
     }
     finishBusy();
@@ -585,7 +588,7 @@
         $('rows').replaceChildren();
         $('graph').hidden = true;
         $('export').disabled = true;
-        $('range').textContent = '查询失败';
+        $('range').textContent = t('queryFailed');
         $('page').textContent = '';
         $('next').disabled = $('prev').disabled = true;
       }
@@ -604,11 +607,11 @@
         $('file').textContent = r.name;
         $('file').title = r.name;
         $('info').textContent =
-          (isTable() ? '表模型' : '树模型') +
+          t(isTable() ? 'tableModel' : 'treeModel') +
           '  ·  v' +
           r.format_version +
           '  ·  ' +
-          Number(r.size_bytes).toLocaleString() +
+          Number(r.size_bytes).toLocaleString(language) +
           ' B';
         $('workspace').hidden = false;
         showTab('data');
@@ -639,8 +642,8 @@
         state[msg.type === 'stats' ? 'stats' : 'layout'] = r;
         if (state.tab === 'data') updateEntities(allEntities);
         else metadataView(state);
-      } else if (msg.type === 'export') note('已导出 ' + r.toLocaleString() + ' 行');
-      else if (msg.type === 'image') note('图表已保存');
+      } else if (msg.type === 'export') note(t('exported', r.toLocaleString(language)));
+      else if (msg.type === 'image') note(t('chartSaved'));
     } catch (e) {
       note(e.message, true);
       vscode.postMessage({ type: 'renderError', id: seq, error: e.message });
@@ -656,7 +659,7 @@
   $('refresh').onclick = () => send('open');
   $('cancel').onclick = () => {
     cancel();
-    note('已取消，请重新查询或刷新文件');
+    note(t('cancelled'));
   };
   $('dismiss').onclick = () => note('');
   $('objects').onchange = () => changeObjects(checked('objects'));
@@ -726,7 +729,7 @@
       $(panel).hidden = !open;
       $(id).setAttribute('aria-expanded', String(open));
       if (id === 'toggleChart') {
-        $(id).textContent = (open ? '▾' : '▸') + ' 趋势';
+        $(id).textContent = t(open ? 'trendOpen' : 'trendClosed');
         if (open && data?.chart) plot.show(data.chart, time);
       }
     };

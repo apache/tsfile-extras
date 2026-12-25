@@ -34,7 +34,7 @@ function renderGrid(
   host,
   columns,
   rows,
-  { sort, onSort, selected, onSelect, onDetail, time, empty = '没有匹配的数据' }
+  { sort, onSort, selected, onSelect, onDetail, time, empty = t('noMatches') }
 ) {
   const scrollLeft = host.scrollLeft;
   host.onscroll = host.onkeydown = null;
@@ -145,38 +145,38 @@ function renderGrid(
 }
 
 const headers = {
-  name: '列名',
-  kind: '类别',
-  type: '类型',
-  encoding: '编码',
-  compression: '压缩',
-  field: '测点',
-  data_type: '类型',
-  non_null_count: '非空',
-  null_count: '空值',
-  min_time: '起始时间',
-  max_time: '结束时间',
-  min: '最小值',
-  max: '最大值',
-  sum: '总和',
-  first: '首值',
-  last: '末值',
-  stats_source: '来源',
-  index: '序号',
-  device: '设备',
-  start: '起始时间',
-  end: '结束时间',
-  chunks: 'Chunk 数',
-  group: '组号',
-  offset: '偏移 B',
-  size: '大小 B',
-  raw: '未压缩 B',
-  compressed: '已压缩 B',
-  ratio: '压缩比',
-  pages: '页数',
-  count: '点数',
-  chunk: 'Chunk 偏移',
-  header: '页头 B',
+  name: t('columnName'),
+  kind: t('category'),
+  type: t('type'),
+  encoding: t('encoding'),
+  compression: t('compression'),
+  field: t('measurement'),
+  data_type: t('type'),
+  non_null_count: t('nonNull'),
+  null_count: t('nulls'),
+  min_time: t('start'),
+  max_time: t('end'),
+  min: t('min'),
+  max: t('max'),
+  sum: t('sum'),
+  first: t('first'),
+  last: t('last'),
+  stats_source: t('source'),
+  index: t('index'),
+  device: t('device'),
+  start: t('start'),
+  end: t('end'),
+  chunks: t('chunks'),
+  group: t('group'),
+  offset: t('offsetBytes'),
+  size: t('sizeBytes'),
+  raw: t('rawBytes'),
+  compressed: t('compressedBytes'),
+  ratio: t('ratio'),
+  pages: t('pages'),
+  count: t('points'),
+  chunk: t('chunkOffset'),
+  header: t('headerBytes'),
 };
 
 function compare(a, b) {
@@ -194,18 +194,18 @@ function compare(a, b) {
 function metadataView({ catalog, tab, stats, layout }) {
   const get = (id) => document.getElementById(id);
   const table = catalog.model === 'table';
-  const objectLabel = table ? '表名' : '设备';
+  const objectLabel = table ? t('tableName') : t('device');
   let items, fields, summary, placeholder;
   if (tab === 'physical') {
     const level = get('level').value;
-    placeholder = level === 'groups' ? '搜索设备、组号…' : '搜索设备、测点、偏移…';
+    placeholder = level === 'groups' ? t('searchGroups') : t('searchLayout');
     items = layout[level];
     summary = [
-      ['设备', layout.deviceCount],
+      [t('devices'), layout.deviceCount],
       ['ChunkGroup', layout.groups.length],
       ['Chunk', layout.chunks.length],
       ['Page', layout.pages.length],
-      ['文件时间范围', (layout.lo ?? '—') + ' … ' + (layout.hi ?? '—')],
+      [t('fileRange'), (layout.lo ?? '—') + ' … ' + (layout.hi ?? '—')],
     ];
     fields = {
       groups: ['index', 'device', 'start', 'end', 'chunks'],
@@ -230,15 +230,15 @@ function metadataView({ catalog, tab, stats, layout }) {
     const { objects } = catalog;
     const schema = objects.flatMap((o) => o.columns.map((c) => ({ object: o.name, ...c })));
     summary = [
-      [table ? '表' : '设备', objects.length],
-      [table ? 'FIELD' : '测点', schema.filter((c) => c.kind === 'FIELD').length],
+      [t(table ? 'tables' : 'devices'), objects.length],
+      [table ? 'FIELD' : t('measurements'), schema.filter((c) => c.kind === 'FIELD').length],
     ];
     if (table) {
       summary.push(['TAG', schema.filter((c) => c.kind === 'TAG').length]);
-      summary.push(['设备', objects.reduce((n, o) => n + o.deviceCount, 0)]);
+      summary.push([t('devices'), objects.reduce((n, o) => n + o.deviceCount, 0)]);
     }
     if (tab === 'schema' && table && get('schemaMode').value === 'devices') {
-      placeholder = '搜索表名、设备、测点…';
+      placeholder = t('searchSeries');
       const lookup = new Map(objects.map((o) => [o.name, o.columns]));
       items = [];
       for (const r of stats) {
@@ -262,22 +262,22 @@ function metadataView({ catalog, tab, stats, layout }) {
         });
       }
       fields = ['object', 'device', 'name', 'type', 'encoding', 'compression', 'min_time', 'max_time'];
-      summary.push(['时间序列', items.length]);
+      summary.push([t('timeSeries'), items.length]);
     } else if (tab === 'schema') {
-      placeholder = table ? '搜索表名、列名、类型…' : '搜索设备、测点、类型…';
+      placeholder = table ? t('searchSchema') : t('searchTree');
       fields = ['object', 'name', 'kind', 'type', 'encoding', 'compression'];
       items = schema;
     } else {
-      placeholder = table ? '搜索表名、TAG 值、测点…' : '搜索设备、测点、类型…';
+      placeholder = table ? t('searchStats') : t('searchTree');
       items = stats;
-      if (table) summary.push(['时间序列', items.length]);
+      if (table) summary.push([t('timeSeries'), items.length]);
       fields = Object.keys(stats[0] || {}).filter((k) => k !== 'model');
       let lo, hi;
       for (const r of items) {
         if (r.min_time != null && (lo == null || BigInt(r.min_time) < BigInt(lo))) lo = r.min_time;
         if (r.max_time != null && (hi == null || BigInt(r.max_time) > BigInt(hi))) hi = r.max_time;
       }
-      summary.push(['时间范围', (lo ?? '—') + ' … ' + (hi ?? '—')]);
+      summary.push([t('timeRange'), (lo ?? '—') + ' … ' + (hi ?? '—')]);
     }
   }
   get('summary').replaceChildren(
@@ -292,7 +292,7 @@ function metadataView({ catalog, tab, stats, layout }) {
   const rows = items
     .filter((item) => !term || fields.some((k) => String(item[k]).toLowerCase().includes(term)))
     .map((item) => ({ values: fields.map((k) => item[k]) }));
-  get('hits').textContent = term ? '匹配 ' + rows.length + ' / ' + items.length + ' 条' : rows.length + ' 条';
+  get('hits').textContent = term ? t('hits', rows.length, items.length) : t('total', rows.length);
   const columns = fields.map((k) => ({
     key: k === 'object' ? objectLabel : headers[k] || k,
     type: k.startsWith('tag.') ? 'STRING' : null,

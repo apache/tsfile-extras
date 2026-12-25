@@ -195,7 +195,7 @@ label,
   color: var(--soft);
 }
 header select {
-  width: 84px;
+  width: max(84px, 7em);
 }
 #preview {
   display: flex;
@@ -219,6 +219,7 @@ aside {
   font-size: 12px;
 }
 .section button {
+  flex: none;
   color: var(--link);
   padding: 1px 4px;
 }
@@ -302,6 +303,7 @@ main,
   flex: none;
 }
 #tabs button {
+  flex: none;
   border-radius: 0;
   border-bottom: 2px solid transparent;
   color: var(--soft);
@@ -332,6 +334,9 @@ main,
   flex: 1 1 95px;
   max-width: 188px;
   font-family: var(--mono);
+}
+#toolbar input {
+  flex-basis: calc(10ch + 16px);
 }
 #filters[aria-expanded='true'],
 #chartPick[aria-expanded='true'] {
@@ -579,8 +584,9 @@ footer {
   padding-block: 12px;
 }
 #metaBar .line {
-  flex: 0 1 360px;
-  flex-wrap: nowrap;
+  flex: 1 1 360px;
+  max-width: 540px;
+  min-width: 0;
 }
 #summary {
   display: flex;
@@ -600,7 +606,7 @@ footer {
   font-weight: 500;
 }
 #search {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
 }
 #meta {
@@ -661,7 +667,7 @@ dd {
 }
 @media (max-width: 680px) {
   header select {
-    width: 70px;
+    width: max(70px, 6.5em);
   }
   header,
   #previewActions {

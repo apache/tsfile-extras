@@ -44,6 +44,25 @@ async function verify() {
     assert.ok(xml.includes('<Icon>extension/' + icon + '</Icon>'));
     const pkg = require(path.join(root, 'package.json'));
     assert.deepEqual([pkg.name, pkg.version, pkg.publisher, pkg.icon], [name, version, publisher, icon]);
+    const defaults = require(path.join(root, 'package.nls.json'));
+    const chinese = require(path.join(root, 'package.nls.zh.json'));
+    assert.deepEqual(Object.keys(chinese).sort(), Object.keys(defaults).sort());
+    assert.ok(xml.includes(defaults.description));
+    for (const entry of [
+      pkg.description,
+      pkg.contributes.commands[0].title,
+      pkg.contributes.customEditors[0].displayName,
+    ]) {
+      assert.match(entry, /^%\w+%$/);
+      const key = entry.slice(1, -1);
+      assert.ok(defaults[key] && chinese[key], key);
+    }
+    const readme = fs.readFileSync(path.join(root, 'readme.md'), 'utf8');
+    assert.match(
+      readme,
+      /github\.com\/apache\/tsfile-extras\/blob\/(?:[a-f0-9]{40}|main)\/vscode\/README-zh\.md/
+    );
+    assert.doesNotMatch(readme, /\p{Script=Han}/u);
     const png = fs.readFileSync(path.join(root, icon));
     assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a');
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [128, 128]);
@@ -51,8 +70,10 @@ async function verify() {
       'LICENSE.txt',
       'NOTICE',
       'src/extension.js',
+      'src/i18n.js',
       'src/worker.js',
       'web/index.html',
+      'web/i18n.js',
       'web/vendor/echarts.min.js',
       'web/vendor/NOTICE',
       'web/vendor/LICENSE',

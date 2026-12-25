@@ -20,6 +20,7 @@
 'use strict';
 
 const { setImmediate: tick } = require('node:timers/promises');
+const { readerText: t } = require('./i18n');
 
 // Largest triangle three buckets. Subtract an exact time origin before
 // converting to doubles, including when timestamps are in nanoseconds.
@@ -89,9 +90,10 @@ function bucket(t, window) {
 async function makeSeries(rows, spec, q, signal) {
   const { columns, table, tags, truncated } = spec;
   const op = q.op || 'raw';
-  if (!['raw', 'min', 'max', 'avg', 'count'].includes(op)) throw Error('未知聚合方式');
-  const window = op === 'raw' ? 1n : BigInt(q.window || 0);
-  if (window < 1n) throw Error('聚合窗口必须是正整数');
+  if (!['raw', 'min', 'max', 'avg', 'count'].includes(op)) throw Error(t('aggregation'));
+  const value = op === 'raw' ? '1' : String(q.window ?? '').trim();
+  const window = /^\d+$/.test(value) ? BigInt(value) : 0n;
+  if (window < 1n) throw Error(t('window'));
   const max = Math.min(10000, Math.max(20, Math.floor(Number(q.points) || 1000)));
   const series = [],
     selected = [];

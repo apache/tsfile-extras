@@ -103,8 +103,8 @@ test('multi-device tree: align only fields that exist, project, sort, locate and
   data = await r.query({ ...q, fields: ['m1', 'm3'], start: '3', end: '10', locate: selected });
   assert.equal(data.offset, 4);
   assert.equal(data.rows[1].values[0], '8');
-  await assert.rejects(r.query({ ...q, start: '9', end: '1' }), /开始时间/);
-  await assert.rejects(r.query({ ...q, objects: ['missing'] }), /有效/);
+  await assert.rejects(r.query({ ...q, start: '9', end: '1' }), /Start time/);
+  await assert.rejects(r.query({ ...q, objects: ['missing'] }), /valid table or device/);
 });
 
 test('table: exact TAGs, SQL NULL, empty string and literal null are different', async (t) => {
@@ -285,4 +285,35 @@ test('malformed file and a missing executable give errors', async (t) => {
   fs.writeFileSync(file, 'This is not a TsFile');
   await assert.rejects(r.open(), /error|corrupt|failed/i);
   await assert.rejects(new Reader(file, path.join(dir, 'absent')).open(), /ENOENT/);
+});
+
+test('worker validation follows the editor language and preserves native error details', async (t) => {
+  const { Worker } = require('node:worker_threads');
+  const { once } = require('node:events');
+  const { translator } = require('../src/i18n');
+  const file = path.join(__dirname, 'fixtures', 'complex_tree.tsfile');
+  for (const language of ['en', 'zh-CN']) {
+    const worker = new Worker(path.resolve(__dirname, '../src/worker.js'), {
+      workerData: { file, language },
+    });
+    t.after(async () => {
+      const exit = once(worker, 'exit');
+      worker.postMessage({ type: 'close' });
+      await exit;
+    });
+    const request = async (type, q) => {
+      const reply = once(worker, 'message');
+      worker.postMessage({ id: 1, type, q });
+      return (await reply)[0];
+    };
+    const { result } = await request('open');
+    const objects = [result.objects[0].name];
+    const range = await request('query', { objects, start: '2', end: '1' });
+    const window = await request('query', { objects, draw: true, op: 'avg', window: '1.5' });
+    const chinese = language === 'zh-CN';
+    assert.match(range.error, chinese ? /开始时间/ : /Start time/);
+    assert.match(window.error, chinese ? /聚合窗口/ : /aggregation window/);
+    const detail = 'TsFile error (42) · {0} $&';
+    assert.ok(translator(language)('backend', detail).endsWith(detail));
+  }
 });

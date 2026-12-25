@@ -21,8 +21,8 @@
   "displayName": "Apache TsFile Viewer",
   "publisher": "apache-tsfile",
   "icon": "resources/tsfile.png",
-  "description": "Open Apache TsFile files in VS Code, inspect schemas, plot time series, and export filtered rows to CSV or JSON.",
-  "version": "0.2.2",
+  "description": "%description%",
+  "version": "0.2.3",
   "private": true,
   "license": "Apache-2.0",
   "engines": {
@@ -52,7 +52,7 @@
     "customEditors": [
       {
         "viewType": "tsfile.viewer",
-        "displayName": "TsFile Viewer",
+        "displayName": "%editorName%",
         "selector": [
           {
             "filenamePattern": "*.tsfile"
@@ -64,7 +64,7 @@
     "commands": [
       {
         "command": "tsfile.open",
-        "title": "TsFile: Open File…"
+        "title": "%openCommand%"
       }
     ]
   },

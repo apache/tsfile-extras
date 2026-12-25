@@ -24,6 +24,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { setImmediate: tick } = require('node:timers/promises');
+const { readerText: t } = require('./i18n');
 const { collect, sketch } = require('./cli');
 const { NativeReader, executable } = require('./native');
 const { makeSeries } = require('./series');
@@ -35,9 +36,9 @@ const bounded = (value, min, max) => Number.isSafeInteger(value) && value >= min
 const limit = 5000;
 
 function int64(value) {
-  if (!/^-?\d{1,19}$/.test(String(value))) throw Error('请输入整数时间或数值');
+  if (!/^-?\d{1,19}$/.test(String(value))) throw Error(t('integer'));
   const n = BigInt(value);
-  if (BigInt.asIntN(64, n) !== n) throw Error('超出 INT64 范围');
+  if (BigInt.asIntN(64, n) !== n) throw Error(t('int64'));
   return n;
 }
 function toDB(v, col) {
@@ -68,17 +69,17 @@ function normalize(catalog, q) {
   const names = new Set(q.objects);
   const selected = catalog.objects.filter((o) => names.has(o.name));
   if (!selected.length || selected.length !== names.size || (table && selected.length !== 1))
-    throw Error('请选择有效的表或设备');
+    throw Error(t('selection'));
   const wanted = new Set(q.fields);
   const tags = selected[0].columns.filter((c) => c.kind === 'TAG');
   const fields = new Map();
   const sources = [];
   const start = String(present(q.start) ? int64(q.start) : -(1n << 63n));
   const end = String(present(q.end) ? int64(q.end) : (1n << 63n) - 1n);
-  if (BigInt(start) > BigInt(end)) throw Error('开始时间不能晚于结束时间');
+  if (BigInt(start) > BigInt(end)) throw Error(t('timeRange'));
   for (const rule of q.tags || []) {
     if (!tags.some((c) => c.name === rule.name) || !['eq', 'neq', 'is-null', 'not-null'].includes(rule.op))
-      throw Error('无效的 TAG 条件');
+      throw Error(t('tag'));
   }
   // A single indexed device is an AND of its TAGs. Pushing this filter
   // down lets the native reader skip other devices before populating SQLite.
@@ -118,11 +119,11 @@ function normalize(catalog, q) {
       types: new Map(cols.map((c) => [c.name, c.type])),
     });
   }
-  if (!sources.length) throw Error('选中的对象没有可读取的测点');
+  if (!sources.length) throw Error(t('noMeasurements'));
   const columns = [{ name: 'time', kind: 'TIME', type: 'TIMESTAMP' }];
   if (!table) columns.push({ name: 'device', kind: 'DEVICE', type: 'STRING' });
   columns.push(...[...tags, ...fields.values()].map((c) => ({ ...c })));
-  if (columns.length > 1998) throw Error('列数过多，请在左侧选择部分测点（至多 1998 列，含时间与设备）');
+  if (columns.length > 1998) throw Error(t('tooManyColumns'));
   const used = new Set();
   for (const c of columns) {
     let key = c.name;
@@ -143,8 +144,7 @@ function plan(columns, q) {
     params.push(JSON.stringify(q.entities));
   }
   if (present(q.min) || present(q.max)) {
-    if (present(q.min) && present(q.max) && Number(q.min) > Number(q.max))
-      throw Error('最小值不能超过最大值');
+    if (present(q.min) && present(q.max) && Number(q.min) > Number(q.max)) throw Error(t('bounds'));
     const terms = [];
     for (const [i, c] of columns.entries()) {
       if (c.kind !== 'FIELD' || !numeric.has(c.type) || (q.valueField && c.name !== q.valueField)) continue;
@@ -153,14 +153,14 @@ function plan(columns, q) {
       for (const key of ['min', 'max']) {
         if (!present(q[key])) continue;
         const v = String(q[key]).trim();
-        if (!v || !Number.isFinite(Number(v))) throw Error('请输入有效的数值范围');
+        if (!v || !Number.isFinite(Number(v))) throw Error(t('numericRange'));
         const val = /^-?\d+$/.test(v) && integer.has(c.type) ? int64(v) : Number(v);
         params.push(val);
         bounds.push('c' + i + (key === 'min' ? '>=' : '<=') + '?');
       }
       terms.push('(' + bounds.join(' AND ') + ')');
     }
-    if (!terms.length) throw Error('数值过滤需要选择数值列');
+    if (!terms.length) throw Error(t('numericColumn'));
     predicates.push('(' + terms.join(' OR ') + ')');
   }
   const index = bounded(q.sort?.index, 0, columns.length - 1) ? q.sort.index : 0;
@@ -190,7 +190,7 @@ class Reader {
       const { size } = await handle.stat();
       const header = Buffer.alloc(7);
       const { bytesRead } = await handle.read(header, 0, 7, 0);
-      if (bytesRead !== 7) throw Error('Incomplete TsFile header');
+      if (bytesRead !== 7) throw Error(t('header'));
       this.catalog = {
         ...catalog,
         size_bytes: String(size),

@@ -57,16 +57,16 @@ function createPlot(onPoint) {
     lastTime = time;
     const { unit, source } = time;
     const { series, omitted, sampled } = payload;
-    const coverage = omitted ? '曲线 ' + series.length + '/' + (series.length + omitted) : '';
-    note.textContent = [sampled ? '已降采样' : '', coverage].filter(Boolean).join(' · ');
-    note.title = omitted ? '已显示 ' + series.length + ' 条曲线，另有 ' + omitted + ' 条未显示' : '';
+    const coverage = omitted ? t('seriesCoverage', series.length, series.length + omitted) : '';
+    note.textContent = [sampled ? t('sampled') : '', coverage].filter(Boolean).join(' · ');
+    note.title = omitted ? t('omitted', series.length, omitted) : '';
     noChart.hidden = series.length > 0;
     if (!series.length) {
       chart?.clear();
       return;
     }
     if (!chart) {
-      chart = echarts.init(host, null, { renderer: 'svg' });
+      chart = echarts.init(host, null, { renderer: 'svg', locale: language === 'zh-CN' ? 'ZH' : 'EN' });
       chart.on('click', (p) => {
         if (p.data?.point) onPoint(p.data.point, p.seriesName);
       });
@@ -201,7 +201,7 @@ function createPlot(onPoint) {
     if (last && host.clientWidth) show(last, lastTime);
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   async function image(ext) {
-    if (!chart || !last?.series.length || !host.clientWidth) throw Error('请先展开有数据的曲线图');
+    if (!chart || !last?.series.length || !host.clientWidth) throw Error(t('expandChart'));
     const svg = chart.renderToSVGString();
     if (ext === 'svg') return svg;
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));

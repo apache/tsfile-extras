@@ -24,7 +24,10 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Worker } = require('node:worker_threads');
 const { randomBytes, createHash } = require('node:crypto');
+const { languageFor, translator } = require('./i18n');
 
+const language = languageFor(vscode.env.language);
+const t = translator(language);
 const viewType = 'tsfile.viewer';
 const webRoot = path.resolve(__dirname, '../web');
 const bin = path.resolve(
@@ -37,13 +40,14 @@ async function html(webview) {
   const nonce = randomBytes(18).toString('hex');
   const base = webview.asWebviewUri(vscode.Uri.file(webRoot)).toString();
   return (await fs.readFile(path.join(webRoot, 'index.html'), 'utf8'))
+    .replaceAll('{{language}}', language)
     .replaceAll('{{nonce}}', nonce)
     .replaceAll('{{source}}', webview.cspSource)
     .replaceAll('{{base}}', base);
 }
 
 async function destination(uri, ext) {
-  if (!['csv', 'json', 'svg', 'png'].includes(ext)) throw Error('不支持的导出格式');
+  if (!['csv', 'json', 'svg', 'png'].includes(ext)) throw Error(t('exportFormat'));
   const chosen = await vscode.window.showSaveDialog({
     defaultUri: vscode.Uri.file(uri.fsPath.replace(/\.tsfile$/i, '') + '-export.' + ext),
     filters: { [ext.toUpperCase()]: [ext] },
@@ -54,19 +58,19 @@ async function destination(uri, ext) {
     path.extname(chosen.fsPath).toLowerCase() !== '.' + ext ||
     chosen.fsPath === uri.fsPath
   )
-    throw Error('请选择本地 .' + ext + ' 文件');
+    throw Error(t('localFile', ext));
   return chosen.fsPath;
 }
 
 async function saveImage(dest, ext, data) {
-  if (typeof data !== 'string' || data.length > 32 * 1024 * 1024) throw Error('图像过大');
+  if (typeof data !== 'string' || data.length > 32 * 1024 * 1024) throw Error(t('imageSize'));
   const content = ext === 'png' ? Buffer.from(data, 'base64') : Buffer.from(data);
   if (
     ext === 'png'
       ? !content.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))
       : !data.trimStart().startsWith('<svg')
   )
-    throw Error('图像格式错误');
+    throw Error(t('imageFormat'));
   const temp = dest + '.' + randomBytes(12).toString('hex') + '.tmp';
   try {
     await fs.writeFile(temp, content, { flag: 'wx' });
@@ -82,7 +86,9 @@ async function resolveCustomEditor({ uri }, panel, log, workspaceState) {
   const web = panel.webview;
   web.options = { enableScripts: true, localResourceRoots: [vscode.Uri.file(webRoot)] };
   const page = await html(web);
-  const worker = new Worker(path.join(__dirname, 'worker.js'), { workerData: { file: uri.fsPath, bin } });
+  const worker = new Worker(path.join(__dirname, 'worker.js'), {
+    workerData: { file: uri.fsPath, bin, language },
+  });
   let disposed = false,
     failed,
     last;
@@ -101,7 +107,7 @@ async function resolveCustomEditor({ uri }, panel, log, workspaceState) {
   });
   worker.on('exit', (code) => {
     if (!disposed && !failed) {
-      failed = '读取进程退出 (' + code + ')';
+      failed = t('workerExit', code);
       send({ id: last, error: failed });
     }
   });
@@ -114,11 +120,11 @@ async function resolveCustomEditor({ uri }, panel, log, workspaceState) {
         if (type === 'saveView') {
           const name = (
             await vscode.window.showInputBox({
-              title: '保存当前筛选与图表设置',
-              prompt: '仅保存在本工作区，使用新名称保存',
+              title: t('saveView'),
+              prompt: t('viewName'),
               validateInput: (v) => {
-                if (!v.trim() || v.length > 80) return '请输入 1–80 个字符';
-                if (views().some((x) => x.name === v.trim())) return '此名称已存在';
+                if (!v.trim() || v.length > 80) return t('nameLength');
+                if (views().some((x) => x.name === v.trim())) return t('nameExists');
               },
             })
           )?.trim();
@@ -127,7 +133,7 @@ async function resolveCustomEditor({ uri }, panel, log, workspaceState) {
         } else {
           const name = await vscode.window.showQuickPick(
             saved.map((v) => v.name),
-            { title: '选择要删除的本地视图' }
+            { title: t('deleteView') }
           );
           if (!name || disposed) return;
           saved = views().filter((v) => v.name !== name);
@@ -155,7 +161,7 @@ async function resolveCustomEditor({ uri }, panel, log, workspaceState) {
         worker.postMessage({ id, type, q });
       } else if (type === 'export' || type === 'image') {
         const data = type === 'export';
-        if (!(data ? ['csv', 'json'] : ['png', 'svg']).includes(ext)) throw Error('不支持的格式');
+        if (!(data ? ['csv', 'json'] : ['png', 'svg']).includes(ext)) throw Error(t('exportFormat'));
         const dest = await destination(uri, ext);
         if (disposed || id !== last) return;
         if (!dest) send({ id, type, cancelled: true });
@@ -185,8 +191,8 @@ function activate(context) {
       viewType,
       {
         async openCustomDocument(uri) {
-          if (uri.scheme !== 'file') throw Error('TsFile Viewer 仅支持本地文件');
-          if (!(await fs.stat(uri.fsPath)).isFile()) throw Error('请选择普通 TsFile 文件');
+          if (uri.scheme !== 'file') throw Error(t('localOnly'));
+          if (!(await fs.stat(uri.fsPath)).isFile()) throw Error(t('regularFile'));
           await fs.access(bin, fs.constants.X_OK);
           return { uri, dispose() {} };
         },

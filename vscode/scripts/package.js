@@ -33,12 +33,34 @@ fs.accessSync(executable('tsfile-viewer'), fs.constants.X_OK);
 fs.accessSync('web/vendor/echarts.min.js');
 fs.mkdirSync('dist', { recursive: true });
 
+// The Marketplace renders relative links from the repository root. Point to
+// this module at the build revision, even when it has not reached main yet.
+function guideRevision() {
+  if (/^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA)) return process.env.GITHUB_SHA;
+  try {
+    return (
+      execFileSync('git', ['log', '-1', '--format=%H', '--', 'README-zh.md'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim() || 'main'
+    );
+  } catch {
+    return 'main';
+  }
+}
+
 async function packageExtension() {
   // VS Code requires a raster icon. Render the same source on every build host.
   await initWasm(fs.readFileSync(require.resolve('@resvg/resvg-wasm/index_bg.wasm')));
   const logo = new Resvg(fs.readFileSync('resources/tsfile.svg'));
   fs.writeFileSync(icon, logo.render().asPng());
-  await createVSIX({ target, packagePath, dependencies: false, skipLicense: false });
+  await createVSIX({
+    target,
+    packagePath,
+    baseContentUrl: 'https://github.com/apache/tsfile-extras/blob/' + guideRevision() + '/vscode/',
+    dependencies: false,
+    skipLicense: false,
+  });
   console.log(packagePath);
 }
 

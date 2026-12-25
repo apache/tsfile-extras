@@ -19,45 +19,55 @@
 
 # Apache TsFile Viewer for VS Code
 
-[中文](https://github.com/apache/tsfile-extras/blob/main/vscode/README-zh.md)
+[Simplified Chinese guide](README-zh.md)
 
-Open a local `.tsfile` directly in VS Code. Inspect table and tree schemas,
-filter rows, compare devices on a chart, and explore chunk groups, chunks and
-pages. The editor is read-only and its controls are in Simplified Chinese.
-The extension runs locally and includes the TsFile runtime and ECharts.
-You do not need Python, a JDK or a separate TsFile installation.
+Open a local `.tsfile` in VS Code to check a schema, inspect individual rows
+or compare measurements across devices. The viewer supports both table and
+tree models and opens files read-only. It includes the TsFile runtime and
+ECharts, so you can work locally without installing Python, a JDK or TsFile.
 
-## Install and use
+## Install
 
-The extension ID is `apache-tsfile.tsfile-viewer`. If you previously installed
-`tsfile-local.tsfile-viewer`, disable it first. Both extensions register the
-same editor and commands, and VS Code treats them as separate installations.
+In desktop VS Code 1.110 or later, open **Extensions**, search for
+`@id:apache-tsfile.tsfile-viewer` and select **Install**. You can also
+[install Apache TsFile Viewer from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=apache-tsfile.tsfile-viewer).
 
-1. Choose the VSIX for the operating system and architecture of the extension
-   host. In desktop VS Code 1.110 or newer, run **Extensions: Install from VSIX…**
-   and select the file.
-2. Open a trusted local workspace. Choose **TsFile: Open File…** or open a
-   `.tsfile` directly. Use **Reopen Editor With…** to change the file association.
-3. Pick a table and its devices or select tree devices. Adjust the time bounds
-   and TAG filters. Click a chart point to locate its row. Save a view to
-   remember the query and chart settings in the current workspace.
-4. Export matching rows as CSV or JSON, or save the chart as PNG or SVG.
+The viewer follows the VS Code display language. It uses Simplified Chinese
+for Chinese locales and English for all other languages. To switch, run
+**Configure Display Language** in the Command Palette and restart VS Code
+when prompted.
 
-The filter sidebar belongs to the data preview. **Schema**, **统计** (statistics)
-and **物理结构** (physical layout) use the full editor width and cover the whole
-file. Search within a tab with Ctrl+F (Cmd+F on macOS). Returning to the preview
+For offline installation, choose the VSIX matching the extension host
+(Windows, macOS or Linux on x64 or ARM64). Run **Extensions: Install from VSIX…**
+and select the file. See [Distribution](#distribution) for Linux requirements.
+
+## Open and explore a file
+
+1. Open a `.tsfile` in a trusted local workspace or run **TsFile: Open File…**.
+   If another editor opens, choose **Reopen Editor With… → TsFile Viewer**.
+2. In **Data preview**, select a table and its devices or select tree devices.
+   Choose fields or measurements, set a time range and use **Filters** to
+   narrow the results by TAG or value.
+3. Click a chart point to locate its row. Use **Views…** to save the query and
+   chart settings in this workspace.
+4. Use **Export…** to save matching rows as CSV or JSON, or a chart as PNG or SVG.
+
+The filter sidebar applies only to **Data preview**. **Schema**, **Statistics**
+and **Physical layout** use the full editor width and cover the whole file.
+Search within a tab with Ctrl+F (Cmd+F on macOS). Returning to the preview
 restores the sidebar and your selections.
 
-In a table, **字段** counts FIELD columns and **设备** counts distinct TAG
-combinations in the table index. One field can have a time series on many
-devices. **Schema → 设备测点** lists those series. The sidebar loads device
-names for up to 5,000 devices per table within a shared 4 MiB budget. For
-larger lists, **列出所有设备** reads file statistics on demand.
+In the sidebar, **Fields** shows the number of FIELD columns in a table.
+**Devices** shows the number of distinct TAG combinations in the table index.
+A field can have a time series on each device. **Schema → Device measurements**
+lists those series. The sidebar loads up to 5,000 device names per table,
+with a shared limit of 4 MiB. Use **List all devices** to load larger lists
+from the file statistics.
 
 The default preview reads up to 5,000 rows per selected object. It may cover
 only some of the devices. Selecting a device in the sidebar queries its full
-matching range. **重置** restores the preview. Value filters, sorting and plots
-operate on the loaded range. Use **查询全部** for a complete scan. The chart
+matching range. **Reset** restores the preview. Value filters, sorting and plots
+operate on the loaded range. Use **Query all** for a complete scan. The chart
 displays up to 64 series and reports how many were omitted.
 
 The footer shows the current row range and the number of devices covered by
@@ -74,7 +84,7 @@ Non-finite values appear as gaps on the plot. CSV uses `\N` for nulls.
 ## Build and test
 
 Use Node.js 24, pnpm 11.25.0, CMake 3.15+, a C++17 compiler and the extracted
-[TsFile 2.5.1 shared SDK](https://tsfile.apache.org/zh/Download/#cpp-packages)
+[TsFile 2.5.1 shared SDK](https://tsfile.apache.org/Download/#cpp-packages)
 for your host. Select the SDK tarball, including headers, CMake targets, tools
 and runtime. Set `TSFILE_HOME` to its extracted prefix. Local builds do not
 download TsFile or require its source tree.

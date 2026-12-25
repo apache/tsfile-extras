@@ -20,6 +20,7 @@
 'use strict';
 
 const { parentPort, workerData } = require('node:worker_threads');
+const { readerText: t } = require('./i18n');
 const { Reader } = require('./reader');
 const reader = new Reader(workerData.file, workerData.bin);
 
@@ -42,7 +43,7 @@ async function run({ id, type, q, dest }, signal) {
     case 'export':
       return reader.export(q, dest, signal, progress);
     default:
-      throw Error('未知操作');
+      throw Error(t('operation'));
   }
 }
 
