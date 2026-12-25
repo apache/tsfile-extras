@@ -57,12 +57,9 @@ function createPlot(onPoint) {
     lastTime = time;
     const { unit, source } = time;
     const { series, omitted, sampled } = payload;
-    note.textContent = [
-      sampled ? '已降采样' : '',
-      omitted ? '已显示 ' + series.length + ' 条曲线，另有 ' + omitted + ' 条未显示' : '',
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    const coverage = omitted ? '曲线 ' + series.length + '/' + (series.length + omitted) : '';
+    note.textContent = [sampled ? '已降采样' : '', coverage].filter(Boolean).join(' · ');
+    note.title = omitted ? '已显示 ' + series.length + ' 条曲线，另有 ' + omitted + ' 条未显示' : '';
     noChart.hidden = series.length > 0;
     if (!series.length) {
       chart?.clear();
@@ -92,11 +89,15 @@ function createPlot(onPoint) {
       if (unit === 'raw') return label;
       return (multiDay ? label.replace(' ', '\n') : label.split(' ').at(-1)).replace(/\.0+$/, '');
     };
+    // Avoid thousands of extra SVG nodes on dense plots. Keep markers for
+    // short series and isolated values that cannot be drawn as line segments.
+    const dense = series.reduce((n, s) => n + s.data.length, 0) > 10000;
+    const isolated = (p, i, points) => p.v != null && points[i - 1]?.v == null && points[i + 1]?.v == null;
     const data = series.map((s, i) => ({
       type: 'line',
       name: s.name,
       id: 's' + i,
-      showSymbol: true,
+      showSymbol: !dense || s.data.length <= 220 || s.data.some(isolated),
       showAllSymbol: true,
       symbol: i % 2 ? 'rect' : 'circle',
       symbolSize: s.data.length > 220 ? 3 : 6,

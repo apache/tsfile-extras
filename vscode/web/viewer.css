@@ -143,6 +143,8 @@ footer,
 .section,
 .chartbar,
 #toolbar,
+#pagination,
+#result,
 #limited,
 #busy,
 #message,
@@ -354,6 +356,15 @@ main {
   font-size: 12px;
   padding-block: 6px;
 }
+#chartNote {
+  flex: 1 1 13em;
+  min-height: 1.45em;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-align: right;
+}
 .chartbar select,
 .chartbar input,
 .chartbar button.bordered {
@@ -394,12 +405,8 @@ main {
   color: var(--fg);
   overflow-wrap: anywhere;
 }
-#drill span,
-#message span,
-#busy span {
-  flex: 1;
-}
 #drill span {
+  flex: 1;
   font-family: var(--mono);
 }
 #data {
@@ -513,15 +520,47 @@ tbody tr[aria-selected='true'] {
   text-align: center;
 }
 footer {
-  padding: 6px 12px;
+  flex: none;
+  margin-top: auto;
+  padding: 4px 12px;
   border-top: 1px solid var(--line);
-  flex-wrap: wrap;
+  white-space: nowrap;
 }
-footer input {
+#status {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  height: 30px;
+}
+#busy:not([hidden]) ~ *,
+#message:not([hidden]) ~ * {
+  display: none;
+}
+#status span:not(#limited) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#status button,
+#limited {
+  flex: none;
+}
+#status button {
+  padding: 2px 4px;
+}
+#limited {
+  color: var(--fg);
+}
+#pagination {
+  max-width: 100%;
+  overflow-x: auto;
+}
+#pagination input {
   width: 64px;
   padding: 2px 4px;
 }
-footer button {
+#pagination button {
   font-size: 20px;
   line-height: 1;
 }
@@ -554,35 +593,8 @@ footer button {
 #metadata th {
   height: 32px;
 }
-#message,
-#busy,
-#limited {
-  padding: 4px 12px;
-  font-size: 12px;
-  background: var(--tint);
-  overflow-wrap: anywhere;
-  flex: none;
-}
-#message {
-  max-height: 23vh;
-  overflow: auto;
-}
 #message.err {
   color: var(--vscode-errorForeground, #c34532);
-}
-#busy:before {
-  content: '';
-  height: 11px;
-  width: 11px;
-  border: 2px solid var(--line);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.9s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 dialog {
   border: 1px solid var(--line);
@@ -613,8 +625,7 @@ dd {
 @container (max-width:590px) {
   #toolbar,
   .chartbar,
-  #tabs,
-  footer {
+  #tabs {
     gap: 5px 6px;
     padding-inline: 8px;
   }
@@ -624,18 +635,35 @@ dd {
   #tabs {
     justify-content: space-between;
   }
-  footer label {
-    font-size: 11px;
+}
+@media (max-width: 680px) {
+  footer {
+    flex-direction: column;
+    gap: 0;
+    padding: 2px 8px;
+  }
+  #status {
+    flex: none;
+    width: 100%;
+  }
+  #pagination {
+    gap: 5px;
+  }
+  #pagination input {
+    width: 52px;
   }
 }
 @media (max-width: 760px) {
   #info {
     display: none;
   }
+  #workspace {
+    position: relative;
+  }
   aside {
     position: absolute;
     z-index: 5;
-    top: 46px;
+    top: 0;
     bottom: 0;
     box-shadow: 3px 0 18px #0002;
     width: min(85vw, 300px);

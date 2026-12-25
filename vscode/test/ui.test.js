@@ -103,7 +103,7 @@ async function setup(t, model) {
   };
   const failures = [];
   w.addEventListener('error', (event) => failures.push(event.message));
-  w.acquireVsCodeApi = () => ({
+  const api = {
     postMessage: async (msg) => {
       const { type, q, id } = msg;
       try {
@@ -128,7 +128,8 @@ async function setup(t, model) {
         failures.push(e.message);
       }
     },
-  });
+  };
+  w.acquireVsCodeApi = () => api;
   t.after(async () => {
     w.close();
     await reader.dispose();
@@ -140,8 +141,57 @@ async function setup(t, model) {
   for (const name of ['chart.js', 'grid.js', 'viewer.js'])
     vm.runInContext(web(name), dom.getInternalVMContext(), { filename: name });
   await until(() => charts.length);
-  return { $, doc, tab, charts, events, change, w };
+  return { $, doc, tab, charts, events, change, w, api };
 }
+
+test('progress shares the footer with the range, skips fast reads and stops on cancellation', async (t) => {
+  const { $, doc, w, api } = await setup(t, 'tree');
+  const status = doc.querySelector('footer #status');
+  for (const id of ['range', 'limited', 'busy', 'cancel', 'message']) assert.ok(status.contains($(id)));
+  const range = $('range').textContent;
+  const sent = [];
+  api.postMessage = (msg) => sent.push(msg);
+  const reply = (data) => w.dispatchEvent(new w.MessageEvent('message', { data }));
+
+  $('apply').click();
+  assert.ok($('busy').hidden);
+  reply({ id: sent.at(-1).id, cancelled: true });
+  await delay(250);
+  assert.ok($('busy').hidden);
+
+  $('apply').click();
+  const { id } = sent.at(-1);
+  reply({ id, progress: 8192 });
+  reply({ id, progress: 16384 });
+  assert.ok($('busy').hidden);
+  await until(() => !$('busy').hidden);
+  assert.equal($('busy').firstElementChild.textContent, '已读取 ' + (16384).toLocaleString() + ' 行…');
+  $('cancel').click();
+  assert.equal(sent.at(-1).type, 'cancel');
+  assert.ok($('busy').hidden);
+  assert.match($('message').textContent, /已取消/);
+  $('dismiss').click();
+  reply({ id, progress: 32768 });
+  await delay(250);
+  assert.ok($('busy').hidden && $('message').hidden);
+  assert.equal($('range').textContent, range);
+  assert.equal($('workspace').getAttribute('aria-busy'), 'false');
+});
+
+test('large SVG plots retain line data, isolated markers and the omitted series count', async (t) => {
+  const { $, charts, w } = await setup(t, 'tree');
+  const points = Array.from({ length: 1000 }, (_, i) => ({ t: String(i), v: i }));
+  const series = Array.from({ length: 12 }, (_, i) => ({ name: 'device' + i, data: points }));
+  series[1].data = points.map((p, i) => (i === 1 || i === 3 ? { ...p, v: null } : p));
+  series[2].data = points.slice(0, 2);
+  w.createPlot(() => {}).show({ series, omitted: 3, sampled: true }, { unit: 'raw', source: 'ms' });
+  const lines = charts.at(-1).series;
+  assert.equal(lines[0].showSymbol, false);
+  assert.equal(lines[0].data.length, points.length);
+  assert.ok(lines[1].showSymbol && lines[2].showSymbol);
+  assert.match($('chartNote').textContent, /曲线 12\/15/);
+  assert.match($('chartNote').title, /3 条未显示/);
+});
 
 test('pumps: checking pressure then temperature plots both stations for each field', async (t) => {
   const { $, charts } = await setup(t, 'pumps');
@@ -289,7 +339,8 @@ test('table Webview counts and selects devices outside the first 5,000 rows', as
   assert.equal($('entityTitle').textContent, '设备 · 2');
   assert.equal($('entityBox').hidden, false);
   assert.equal($('readEntities').hidden, true);
-  assert.match($('limited').textContent, /前 5,000 行包含 1 个/);
+  assert.match($('limited').textContent, /预览 · 设备 1\/2/);
+  assert.match($('limited').title, /前 5,000 行/);
   const devices = $('entities').querySelectorAll('input');
   assert.equal(devices.length, 2);
   change('entitySearch', 'b', 'input');
@@ -331,7 +382,7 @@ test('table Webview: named tags, no cross-device line, filters and schema switch
   tab('stats');
   assert.equal($('hits').textContent, '20 条');
   tab('data');
-  await until(() => $('busy').hidden);
+  await until(() => $('workspace').getAttribute('aria-busy') === 'false');
   $('reset').click();
   await until(() => $('range').textContent.includes('20 行'));
   change('unit', 'ns');

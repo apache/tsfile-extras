@@ -55,6 +55,11 @@ matching range. **重置** restores the preview. Value filters, sorting and plot
 operate on the loaded range. Use **查询全部** for a complete scan. The chart
 displays up to 64 series and reports how many were omitted.
 
+The footer shows the current row range and the number of devices covered by
+the preview. Longer reads show progress and a cancel button in the same space.
+Dense charts hide most point markers while retaining the line data and
+isolated points.
+
 Row export always scans the full matching selection. Full scans and
 sorting can use substantial temporary disk space. Refresh after external file
 changes. JSON represents timestamps and INT64 values as decimal strings and

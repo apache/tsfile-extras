@@ -54,10 +54,6 @@
         <option value="svg">图表 · SVG</option>
       </select>
     </header>
-    <div id="message" role="status" hidden>
-      <span></span><button id="dismiss" aria-label="关闭">×</button>
-    </div>
-    <div id="busy" role="status" hidden><span>读取中…</span><button id="cancel">取消</button></div>
     <div id="workspace" hidden>
       <aside>
         <div class="section"><strong id="objectTitle"></strong><button id="allObjects">全选</button></div>
@@ -136,7 +132,6 @@
               <button id="pickDevices" class="link">选择设备</button>
             </div>
           </div>
-          <div id="limited" hidden><span></span><button class="link" id="loadAll">载入完整范围</button></div>
           <div class="chartbar">
             <button id="toggleChart" aria-expanded="true">▾ 趋势</button>
             <select id="aggregation" aria-label="聚合">
@@ -160,7 +155,7 @@
               </select></label
             >
             <button id="chartPick" class="bordered" aria-expanded="false">选择曲线</button>
-            <span class="spacer"></span><span id="chartNote"></span>
+            <span id="chartNote"></span>
           </div>
           <div id="chartChoices" hidden></div>
           <div id="graph">
@@ -172,13 +167,6 @@
             ><button id="closeDrill">×</button>
           </div>
           <div class="scroller" id="rows"></div>
-          <footer>
-            <span id="range"></span><span class="spacer"></span>
-            <label>每页 <input type="number" min="1" max="1000" value="100" id="size" /></label>
-            <label>偏移 <input type="number" min="0" value="0" id="offset" /></label>
-            <button id="prev" aria-label="上一页">‹</button><span id="page"></span
-            ><button id="next" aria-label="下一页">›</button>
-          </footer>
         </section>
         <section id="meta" hidden>
           <div id="summary"></div>
@@ -194,12 +182,30 @@
             </select>
             <input type="search" id="search" aria-label="搜索元数据" placeholder="搜索名称、类型、设备…" />
             <label id="scopeLabel"><input type="checkbox" id="scope" checked />仅所选对象</label>
-            <span id="hits"></span>
           </div>
           <div class="scroller" id="metadata"></div>
         </section>
       </main>
     </div>
+    <footer>
+      <div id="status">
+        <div id="busy" hidden><span role="status"></span><button class="link" id="cancel">取消</button></div>
+        <div id="message" hidden>
+          <span role="status"></span><button id="dismiss" aria-label="关闭">×</button>
+        </div>
+        <div id="result" hidden>
+          <span id="range"></span>
+          <span id="limited" hidden><span></span><button class="link" id="loadAll">载入全部</button></span>
+        </div>
+        <span id="hits"></span>
+      </div>
+      <div id="pagination" hidden>
+        <label>每页 <input type="number" min="1" max="1000" value="100" id="size" /></label>
+        <label>偏移 <input type="number" min="0" value="0" id="offset" /></label>
+        <button id="prev" aria-label="上一页">‹</button><span id="page"></span
+        ><button id="next" aria-label="下一页">›</button>
+      </div>
+    </footer>
     <dialog id="dialog">
       <div class="line">
         <strong>数据点详情</strong><span class="spacer"></span

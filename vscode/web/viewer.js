@@ -35,6 +35,8 @@
   let saved = [],
     seq = 0,
     timer,
+    busyTimer,
+    progressText,
     data,
     time,
     inferredUnit,
@@ -56,14 +58,19 @@
   function note(text, error = false) {
     $('message').hidden = !text;
     $('message').className = error ? 'err' : '';
+    $('message').firstElementChild.title = text;
     $('message').firstElementChild.textContent = text;
+  }
+  function finishBusy() {
+    clearInterval(busyTimer);
+    $('busy').hidden = true;
+    $('workspace').setAttribute('aria-busy', 'false');
   }
   function send(type, extra = {}) {
     clearTimeout(timer);
     const id = ++seq;
     request = { type, ...extra };
-    $('busy').hidden = false;
-    $('busy').firstElementChild.textContent = {
+    progressText = {
       open: '正在读取文件结构…',
       query: '正在读取数据…',
       structure: '正在分析文件…',
@@ -72,6 +79,14 @@
       export: '正在导出完整筛选结果…',
       image: '正在保存图表…',
     }[type];
+    // Keep the row count for quick requests and coalesce frequent progress events.
+    $('workspace').setAttribute('aria-busy', 'true');
+    clearInterval(busyTimer);
+    busyTimer = setInterval(() => {
+      const label = $('busy').firstElementChild;
+      if (label.textContent !== progressText) label.textContent = progressText;
+      $('busy').hidden = false;
+    }, 200);
     $('export').disabled = true;
     $('views').disabled = true;
     note('');
@@ -80,7 +95,7 @@
   function cancel() {
     clearTimeout(timer);
     vscode.postMessage({ id: ++seq, type: 'cancel' });
-    $('busy').hidden = true;
+    finishBusy();
     $('views').disabled = !state.catalog;
     $('export').disabled = !data;
   }
@@ -300,15 +315,18 @@
     clearTimeout(timer);
     timer = setTimeout(() => query(), 320);
   }
-  function openTab(tab) {
-    clearTimeout(timer);
+  function showTab(tab) {
     state.tab = tab;
     $('entityBox').hidden = !tagNames.length || tab !== 'data';
-    $('data').hidden = tab !== 'data';
-    $('meta').hidden = tab === 'data';
+    $('data').hidden = $('result').hidden = $('pagination').hidden = tab !== 'data';
+    $('meta').hidden = $('hits').hidden = tab === 'data';
     for (const button of $('tabs').children)
       button.setAttribute('aria-pressed', String(button.dataset.tab === tab));
     $('search').value = '';
+  }
+  function openTab(tab) {
+    clearTimeout(timer);
+    showTab(tab);
     if (tab === 'data') {
       query({ page: true });
       return;
@@ -389,24 +407,14 @@
     const { total, offset, size, rows, columns, truncated } = data;
     $('limited').hidden = !truncated;
     if (truncated) {
-      const scope = tagNames.length
-        ? '当前表有 ' +
-          selectedObjects()[0].deviceCount +
-          ' 个设备，前 5,000 行包含 ' +
-          data.entities.length +
-          ' 个。'
-        : '当前仅预览每个对象的前 5,000 行。';
-      $('limited').querySelector('span').textContent = scope + '筛选和曲线限于预览范围。';
+      const coverage = tagNames.length
+        ? ' · 设备 ' + data.entities.length + '/' + selectedObjects()[0].deviceCount
+        : '';
+      $('limited').querySelector('span').textContent = '预览' + coverage;
+      $('limited').title = '每个对象仅预览前 5,000 行。值域筛选和曲线限于预览范围。';
     }
     $('offset').value = offset;
-    $('range').textContent =
-      (total ? offset + 1 : 0) +
-      '–' +
-      (offset + rows.length) +
-      ' / ' +
-      total +
-      ' 行' +
-      (truncated ? ' · 预览' : '');
+    $('range').textContent = (total ? offset + 1 : 0) + '–' + (offset + rows.length) + ' / ' + total + ' 行';
     $('page').textContent = (total ? Math.floor(offset / size) + 1 : 0) + ' / ' + Math.ceil(total / size);
     $('prev').disabled = offset === 0;
     $('next').disabled = offset + size >= total;
@@ -554,11 +562,11 @@
       return;
     }
     if (!msg || msg.id !== seq) return;
-    if (msg.progress) {
-      $('busy').firstElementChild.textContent = '已读取 ' + msg.progress.toLocaleString() + ' 行…';
+    if (msg.progress != null) {
+      progressText = '已读取 ' + msg.progress.toLocaleString() + ' 行…';
       return;
     }
-    $('busy').hidden = true;
+    finishBusy();
     $('views').disabled = false;
     $('export').disabled = state.tab !== 'data' || !data;
     if (msg.cancelled) return;
@@ -566,6 +574,7 @@
       if (msg.type === 'open') {
         data = null;
         $('workspace').hidden = true;
+        $('pagination').hidden = $('result').hidden = $('hits').hidden = true;
         $('export').disabled = true;
         $('views').disabled = true;
       }
@@ -600,10 +609,7 @@
           Number(r.size_bytes).toLocaleString() +
           ' B';
         $('workspace').hidden = false;
-        state.tab = 'data';
-        $('data').hidden = false;
-        $('meta').hidden = true;
-        for (const b of $('tabs').children) b.setAttribute('aria-pressed', String(b.dataset.tab === 'data'));
+        showTab('data');
         data = null;
         setUnit();
         reset();
