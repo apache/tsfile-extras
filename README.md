@@ -35,6 +35,7 @@ and query capabilities.
 | --- | --- |
 | [SQLite](sqlite/README.md) | Combine SQLite's mutable data with compressed historical data in TsFile, with SQL access through a single logical table. |
 | [DuckDB](duckdb/README.md) | Query TsFile with DuckDB SQL and export query results to TsFile. |
+| [MCP](mcp/README.md) | Read-only Model Context Protocol (MCP) server (`tsfile-mcp`) exposing TsFile discovery, inspection, bounded queries, and optional DuckDB SQL aggregation over `tsfile-cli`. |
 
 ## Development
 

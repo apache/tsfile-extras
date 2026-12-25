@@ -33,6 +33,7 @@ Apache TsFile Extras 用于维护 [Apache TsFile](https://github.com/apache/tsfi
 | --- | --- |
 | [SQLite](sqlite/README.md) | 使用 SQLite 管理可修改的数据，使用 TsFile 压缩存储历史数据，通过同一逻辑表进行 SQL 查询。 |
 | [DuckDB](duckdb/README.md) | 使用 DuckDB SQL 查询 TsFile，并将查询结果导出为 TsFile。 |
+| [MCP](mcp/README-zh.md) | 只读 Model Context Protocol (MCP) 服务端（`tsfile-mcp`），基于 `tsfile-cli` 提供 TsFile 发现、元数据检查、过滤下推查询与可选 DuckDB SQL 聚合。 |
 
 ## 开发
 
