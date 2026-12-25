@@ -1,0 +1,715 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * License); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  --bg: var(--vscode-editor-background, #fff);
+  --fg: var(--vscode-foreground, #282f37);
+  --soft: var(--vscode-descriptionForeground, #626b78);
+  --line: var(--vscode-panel-border, #dce1e8);
+  --panel: var(--vscode-sideBar-background, #f6f8fa);
+  --hover: var(--vscode-list-hoverBackground, #eef3fa);
+  --accent: var(--vscode-focusBorder, #007acc);
+  --link: var(--vscode-textLink-foreground, #0059a3);
+  --tint: color-mix(in srgb, var(--accent) 13%, var(--bg));
+  --mono: var(--vscode-editor-font-family, monospace);
+  --tag: var(--vscode-charts-blue, #0967b5);
+  --field: var(--vscode-charts-green, #188258);
+  color-scheme: light dark;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  margin: 0;
+  padding: 0;
+  font: var(--vscode-font-size, 13px) / 1.45 var(--vscode-font-family, system-ui, sans-serif);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+body.vscode-light,
+body.vscode-high-contrast-light {
+  color-scheme: light;
+}
+body.vscode-dark,
+body.vscode-high-contrast {
+  color-scheme: dark;
+}
+strong,
+th {
+  font-weight: 600;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border-radius: 4px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  background: none;
+  white-space: nowrap;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+button:hover:not(:disabled) {
+  background: var(--hover);
+}
+button:disabled,
+select:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+button.bordered,
+select,
+input {
+  border: 1px solid var(--line);
+  background: var(--vscode-input-background, var(--bg));
+  color: var(--vscode-input-foreground, var(--fg));
+  padding: 4px 7px;
+}
+button.primary {
+  background: var(--vscode-button-background, #0766b2);
+  color: var(--vscode-button-foreground, white);
+  padding: 5px 12px;
+}
+button.primary:hover:not(:disabled) {
+  background: var(--vscode-button-hoverBackground, #005698);
+}
+button.link {
+  color: var(--link);
+}
+:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+header svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.45;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+header,
+#previewActions,
+#metaBar,
+nav,
+footer,
+.line,
+.section,
+.chartbar,
+#toolbar,
+#pagination,
+#result,
+#limited,
+#busy,
+#message,
+#drill,
+#chartChoices {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  padding: 7px 14px 7px 9px;
+  border-bottom: 1px solid var(--line);
+}
+header button {
+  flex: none;
+  min-height: calc(1.45em + 10px);
+}
+#previewActions {
+  flex: none;
+}
+.logo {
+  color: var(--link);
+  stroke-width: 2.2;
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+#file {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 14px;
+}
+.spacer {
+  flex: 1;
+}
+#info,
+#hits,
+#chartNote,
+.hint,
+footer,
+label,
+#drill,
+.line {
+  font-size: 12px;
+  color: var(--soft);
+}
+header select {
+  width: max(84px, 7em);
+}
+#preview {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+aside {
+  width: clamp(185px, 22vw, 265px);
+  flex: none;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  gap: 7px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.section {
+  justify-content: space-between;
+  font-size: 12px;
+}
+.section button {
+  flex: none;
+  color: var(--link);
+  padding: 1px 4px;
+}
+.list {
+  overflow: auto;
+}
+.list label {
+  display: flex;
+  align-items: center;
+  padding: 4px 5px;
+  cursor: pointer;
+  min-height: 27px;
+  color: var(--fg);
+  gap: 7px;
+  border-radius: 3px;
+}
+.list label:hover,
+#chartChoices label:hover {
+  background: var(--hover);
+}
+.list label:has(input:checked) {
+  background: var(--tint);
+}
+.list label span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.list small {
+  color: var(--soft);
+  font: 10px var(--mono);
+}
+#objects {
+  max-height: 36%;
+  min-height: 34px;
+}
+#fields {
+  flex: 1;
+  min-height: 34px;
+}
+#entityBox:not([hidden]) ~ #fields {
+  flex: 0 1 auto;
+  max-height: 35%;
+}
+#entityBox {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  min-height: 170px;
+}
+#entitySearch,
+#objectSearch,
+#fieldSearch {
+  flex: none;
+  width: 100%;
+}
+.hint {
+  padding: 4px;
+}
+main,
+#data,
+#meta {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+main,
+#data {
+  container-type: inline-size;
+}
+#tabs {
+  border-bottom: 1px solid var(--line);
+  padding: 0 14px;
+  gap: 18px;
+  overflow-x: auto;
+  flex: none;
+}
+#tabs button {
+  flex: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--soft);
+  font-weight: 500;
+  padding: 11px 2px 9px;
+}
+#tabs button[aria-pressed='true'] {
+  color: var(--link);
+  border-bottom-color: var(--accent);
+}
+#toolbar,
+#advanced,
+.chartbar,
+#chartChoices,
+#drill,
+#metaBar {
+  padding: 9px 14px;
+  flex-wrap: wrap;
+  flex: none;
+}
+#toolbar {
+  border-bottom: 1px solid var(--line);
+}
+#toolbar input,
+#min,
+#max {
+  width: 130px;
+  flex: 1 1 95px;
+  max-width: 188px;
+  font-family: var(--mono);
+}
+#toolbar input {
+  flex-basis: calc(10ch + 16px);
+}
+#filters[aria-expanded='true'],
+#chartPick[aria-expanded='true'] {
+  background: var(--tint);
+  color: var(--link);
+}
+#advanced,
+#chartChoices {
+  overflow: auto;
+  max-height: 35vh;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+#advanced {
+  padding-top: 2px;
+}
+.line {
+  flex-wrap: wrap;
+}
+#advanced .line {
+  margin-top: 7px;
+}
+#entities {
+  flex: 1 1 auto;
+  min-height: 30px;
+}
+#chartChoices {
+  gap: 7px 16px;
+}
+.chartbar {
+  gap: 6px 10px;
+  font-size: 12px;
+  padding-block: 6px;
+}
+#chartNote {
+  flex: 1 1 13em;
+  min-height: 1.45em;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-align: right;
+}
+.chartbar select,
+.chartbar input,
+.chartbar button.bordered {
+  padding: 2px 5px;
+}
+#toggleChart {
+  font-weight: 600;
+  padding-left: 0;
+}
+#window {
+  width: 88px;
+}
+#graph {
+  height: clamp(180px, 32vh, 340px);
+  flex: none;
+  position: relative;
+  resize: vertical;
+  overflow: hidden;
+  min-height: 125px;
+  max-height: 70vh;
+}
+#plot {
+  width: 100%;
+  height: 100%;
+}
+
+#noChart {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--soft);
+  background: var(--bg);
+}
+#drill {
+  padding-block: 3px;
+  background: var(--tint);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+#drill span {
+  flex: 1;
+  font-family: var(--mono);
+}
+#data {
+  overflow: auto;
+}
+.scroller {
+  flex: 1 0 160px;
+  overflow: auto;
+  position: relative;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  outline-offset: -2px;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  white-space: nowrap;
+  font-size: 12px;
+  font-family: var(--mono);
+  text-align: left;
+}
+thead {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  z-index: 1;
+}
+td,
+th {
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  max-width: 430px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 30px;
+}
+th {
+  font-weight: 500;
+  height: 42px;
+  cursor: pointer;
+  user-select: none;
+}
+th:hover {
+  color: var(--link);
+}
+th > button {
+  display: block;
+  width: 100%;
+  text-align: inherit;
+  padding: 2px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+th small {
+  display: block;
+  color: var(--soft);
+  font-size: 10px;
+  font-weight: 400;
+}
+th.sorted,
+td.selected {
+  color: var(--link);
+}
+th[data-kind='TAG'] small,
+.tag {
+  color: var(--tag);
+}
+th[data-kind='FIELD'] small,
+.field {
+  color: var(--field);
+}
+td.num,
+th.num {
+  text-align: right;
+}
+td.null {
+  font-style: italic;
+  color: var(--soft);
+}
+td.string {
+  color: var(--field);
+}
+tbody tr:hover {
+  background: var(--hover);
+}
+tbody tr[aria-selected='true'] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+}
+#rows tr[data-i] {
+  cursor: pointer;
+}
+#rows td:first-child,
+#rows th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  text-align: left;
+}
+#rows th:first-child {
+  background: var(--panel);
+}
+#rows tr[aria-selected='true'] td:first-child {
+  background: var(--tint);
+}
+.empty {
+  padding: 34px 14px;
+  color: var(--soft);
+  text-align: center;
+}
+footer {
+  flex: none;
+  margin-top: auto;
+  padding: 4px 12px;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+#status {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  height: 30px;
+}
+#busy:not([hidden]) ~ *,
+#message:not([hidden]) ~ * {
+  display: none;
+}
+#status span:not(#limited) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#status button,
+#limited {
+  flex: none;
+}
+#status button {
+  padding: 2px 4px;
+}
+#limited {
+  color: var(--fg);
+}
+#pagination {
+  max-width: 100%;
+  overflow-x: auto;
+}
+#pagination input {
+  width: 64px;
+  padding: 2px 4px;
+}
+#pagination button {
+  font-size: 20px;
+  line-height: 1;
+}
+#metaBar {
+  justify-content: space-between;
+  padding-block: 12px;
+}
+#metaBar .line {
+  flex: 1 1 360px;
+  max-width: 540px;
+  min-width: 0;
+}
+#summary {
+  display: flex;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  min-height: 40px;
+}
+#summary span {
+  font-size: 12px;
+  color: var(--soft);
+  word-break: break-word;
+}
+#summary b {
+  display: block;
+  font-size: 15px;
+  color: var(--fg);
+  font-weight: 500;
+}
+#search {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+#meta {
+  overflow: auto;
+}
+#metadata {
+  flex-basis: 120px;
+}
+#metadata th,
+#metadata td {
+  padding-inline: 8px;
+}
+#metadata th {
+  height: 32px;
+}
+#message.err {
+  color: var(--vscode-errorForeground, #c34532);
+}
+dialog {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  max-width: min(640px, 92vw);
+  background: var(--bg);
+  color: var(--fg);
+  width: 440px;
+  max-height: 75vh;
+}
+dialog::backdrop {
+  background: #0005;
+}
+dl {
+  display: grid;
+  grid-template-columns: minmax(25%, auto) 1fr;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+dt {
+  color: var(--soft);
+}
+dd {
+  margin: 0;
+  font-family: var(--mono);
+  white-space: pre-wrap;
+}
+@container (max-width:590px) {
+  #toolbar,
+  .chartbar,
+  #tabs {
+    gap: 5px 6px;
+    padding-inline: 8px;
+  }
+  #toolbar input {
+    max-width: none;
+  }
+  #tabs {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 680px) {
+  header select {
+    width: max(70px, 6.5em);
+  }
+  header,
+  #previewActions {
+    gap: 4px;
+  }
+  footer {
+    flex-direction: column;
+    gap: 0;
+    padding: 2px 8px;
+  }
+  #status {
+    flex: none;
+    width: 100%;
+  }
+  #pagination {
+    gap: 5px;
+  }
+  #pagination input {
+    width: 52px;
+  }
+}
+@media (max-width: 760px) {
+  #info {
+    display: none;
+  }
+  #preview {
+    position: relative;
+  }
+  aside {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    bottom: 0;
+    box-shadow: 3px 0 18px #0002;
+    width: min(85vw, 300px);
+  }
+}
+@media (max-height: 600px) {
+  #graph {
+    height: 145px;
+  }
+  #data .scroller {
+    flex-basis: 120px;
+  }
+}

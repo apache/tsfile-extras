@@ -33,6 +33,7 @@ Apache TsFile Extras 用于维护 [Apache TsFile](https://github.com/apache/tsfi
 | --- | --- |
 | [SQLite](sqlite/README.md) | 使用 SQLite 管理可修改的数据，使用 TsFile 压缩存储历史数据，通过同一逻辑表进行 SQL 查询。 |
 | [DuckDB](duckdb/README.md) | 使用 DuckDB SQL 查询 TsFile，并将查询结果导出为 TsFile。 |
+| [VS Code](vscode/README-zh.md) | 只读浏览本地 TsFile 文件，查看元数据、绘制时序曲线并导出筛选结果。 |
 
 ## 开发
 

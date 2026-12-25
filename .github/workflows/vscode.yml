@@ -1,0 +1,126 @@
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+name: VS Code Viewer
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'vscode/**'
+      - '.github/workflows/vscode.yml'
+  pull_request:
+    paths:
+      - 'vscode/**'
+      - '.github/workflows/vscode.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vscode-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Package ${{ matrix.target }}
+    timeout-minutes: 25
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            os: ubuntu-22.04
+            arch: x64
+            sdk: manylinux_2_28-x86_64
+            sha256: '34eba2ac9442c95480d4125b67ebb78d48bec96ebb251aa34fe427f72280e141'
+          - target: linux-arm64
+            os: ubuntu-22.04-arm
+            arch: arm64
+            sdk: manylinux_2_28-aarch64
+            sha256: '7bb0fa6ae5a017e5267af470f48c984bc7299a0056e4ea1f55dc98b07d0dfed2'
+          - target: darwin-arm64
+            os: macos-15
+            arch: arm64
+            sdk: macos12-arm64
+            sha256: '3ca720ab7021028e2eaa5b118c4962a26435dbc98d39d2b68374928b2cf4b613'
+          - target: darwin-x64
+            os: macos-15-intel
+            arch: x64
+            sdk: macos12-x86_64
+            sha256: '07b6c2085944ae2660f6277d8e34cda82e1eae984a5126ad43e95146a77abc0a'
+          - target: win32-x64
+            os: windows-2022
+            arch: x64
+            sdk: windows-msvc-x86_64
+            sha256: '0f5f45f5e20deac565680483f2df94a2eff4d4f1feaa0d4995ad3397f0514aef'
+          - target: win32-arm64
+            os: windows-11-vs2026-arm
+            arch: arm64
+            sdk: windows-msvc-arm64
+            sha256: '39e647bd939eabdbed13e5733fe024e7d9ffc99185c9fd97fb48948c7b0fe217'
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          architecture: ${{ matrix.arch }}
+          package-manager-cache: false
+      - name: Check target and install locked development tools
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          node -e "require('node:assert/strict').equal(process.platform + '-' + process.arch, process.env.TARGET)"
+          npm install --global pnpm@11.25.0 --ignore-scripts
+          pnpm install --frozen-lockfile --ignore-scripts
+      - name: Download and verify the TsFile SDK
+        shell: bash
+        env:
+          SDK: ${{ matrix.sdk }}
+          SHA256: ${{ matrix.sha256 }}
+        run: |
+          set -euo pipefail
+          base=https://packages.apache.org/artifactory/tsfile/sdk/release/versions/2.5.1
+          mkdir -p build/sdk
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            "$base/$SDK/tsfile-sdk-$SDK-2.5.1.tar.gz" -o build/sdk.tar.gz
+          node -e "require('node:assert/strict').equal(require('node:crypto').hash('sha256', require('node:fs').readFileSync('build/sdk.tar.gz')), process.env.SHA256)"
+          tar -xzf build/sdk.tar.gz -C build/sdk --strip-components=1
+      - name: Build native reader and stage runtime
+        run: pnpm run stage build/sdk
+      - name: Test the native reader and webview
+        timeout-minutes: 4
+        run: pnpm test
+      - name: Create VSIX
+        run: pnpm run package
+      - name: Verify the extracted extension and write checksum
+        run: pnpm run verify
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tsfile-viewer-${{ matrix.target }}
+          path: |
+            vscode/dist/*.vsix
+            vscode/dist/*.vsix.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
