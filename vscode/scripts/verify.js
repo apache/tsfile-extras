@@ -74,6 +74,13 @@ async function verify() {
       try {
         const catalog = await reader.open();
         assert.equal(catalog.model, model);
+        if (model === 'table') {
+          assert.deepEqual(
+            catalog.objects.map((o) => o.deviceCount),
+            [1, 20]
+          );
+          assert.equal(catalog.objects[1].devices.length, 20);
+        }
         const data = await reader.query({ objects: [catalog.objects[0].name] });
         assert.equal(data.total, 20);
         assert.equal(data.rows[0].values[0], '0');

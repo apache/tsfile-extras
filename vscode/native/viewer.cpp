@@ -19,12 +19,15 @@
 
 #include <tsfile/cwrapper/tsfile_cwrapper.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -94,11 +97,62 @@ void check(ERRNO err, const char* operation) {
 struct Catalog {
   TableSchema* tables = nullptr;
   DeviceSchema* devices = nullptr;
+  DeviceID* ids = nullptr;
+  uint32_t id_count = 0;
   uint32_t count = 0;
 
   ~Catalog() {
     if (tables) tsfile_free_table_schema_array(tables, count);
     if (devices) tsfile_free_device_schema_array(devices, count);
+    if (ids) tsfile_free_device_id_array(ids, id_count);
+  }
+
+  // The first rows of an aligned table can all belong to one device.
+  // Enumerate the device index without reading data pages or statistics.
+  void tableDevices(TsFileReader reader, Frame& out) {
+    check(tsfile_reader_get_all_devices(reader, &ids, &id_count),
+          "Table devices");
+    std::unordered_map<std::string, std::vector<const DeviceID*>> by_table;
+    for (uint32_t i = 0; i < id_count; ++i)
+      by_table[ids[i].table_name].push_back(&ids[i]);
+
+    // Always send exact counts. Keep large lists out of the initial webview
+    // message and let the user request them through the statistics view.
+    // Reserve the count and inclusion flag for every table in this frame.
+    const size_t required = out.data.size() + count * (sizeof(uint32_t) + 1);
+    if (required > kMaxFrame) throw std::runtime_error("Frame exceeds 64 MiB");
+    size_t budget = std::min<size_t>(4 * 1024 * 1024, kMaxFrame - required);
+    for (uint32_t i = 0; i < count; ++i) {
+      const auto& t = tables[i];
+      const auto& list = by_table[t.table_name];
+      out.put<uint32_t>(list.size());
+      uint32_t tags = 0;
+      for (int j = 0; j < t.column_num; ++j)
+        if (t.column_schemas[j].column_category == TAG) ++tags;
+      Frame keys;
+      bool include =
+          tags && list.size() <= 5000 && list.size() * tags <= budget;
+      for (const auto* id : list) {
+        if (!include) break;
+        // Segment zero holds the table name. Trailing null TAGs may be absent.
+        for (uint32_t j = 1; j <= tags; ++j) {
+          const char* value = j < id->segment_count ? id->segments[j] : nullptr;
+          const size_t length = value ? std::strlen(value) : 0;
+          const size_t bytes = 1 + (value ? sizeof(uint32_t) + length : 0);
+          if (bytes > budget - keys.data.size()) {
+            include = false;
+            break;
+          }
+          keys.put<uint8_t>(value ? TS_DATATYPE_STRING : TS_DATATYPE_NULL_TYPE);
+          if (value) keys.bytes(value, length);
+        }
+      }
+      out.put<uint8_t>(include);
+      if (include) {
+        out.data += keys.data;
+        budget -= keys.data.size();
+      }
+    }
   }
 
   bool send(TsFileReader reader) {
@@ -137,6 +191,7 @@ struct Catalog {
         }
       }
     }
+    if (table) tableDevices(reader, out);
     out.send();
     std::cout.flush();
     return table;

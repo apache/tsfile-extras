@@ -57,7 +57,10 @@ function createPlot(onPoint) {
     lastTime = time;
     const { unit, source } = time;
     const { series, omitted, sampled } = payload;
-    note.textContent = [sampled ? '已降采样' : '', omitted ? '另有 ' + omitted + ' 条曲线，请缩小选择' : '']
+    note.textContent = [
+      sampled ? '已降采样' : '',
+      omitted ? '已显示 ' + series.length + ' 条曲线，另有 ' + omitted + ' 条未显示' : '',
+    ]
       .filter(Boolean)
       .join(' · ');
     noChart.hidden = series.length > 0;

@@ -148,7 +148,7 @@ class Frame {
 
   catalog() {
     const table = this.byte();
-    const objects = [];
+    const schemas = [];
     for (let i = this.size(); i > 0; --i) {
       const name = this.text(),
         columns = [];
@@ -161,8 +161,19 @@ class Frame {
         if (!column.type || !column.kind) throw Error('Unsupported column ' + column.name);
         columns.push(column);
       }
-      if (columns.length) objects.push({ name, columns });
+      schemas.push({ name, columns });
     }
+    if (table) {
+      for (const object of schemas) {
+        object.deviceCount = this.size();
+        if (!this.byte()) continue;
+        const tags = object.columns.filter((c) => c.kind === 'TAG');
+        object.devices = [];
+        for (let i = 0; i < object.deviceCount; i++)
+          object.devices.push(JSON.stringify(tags.map(() => this.cell())));
+      }
+    }
+    const objects = schemas.filter((o) => o.columns.length);
     objects.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     if (!objects.length) throw Error('文件中没有可读的表或设备');
     return { model: table ? 'table' : 'tree', objects };

@@ -201,6 +201,7 @@ aside {
   padding: 10px;
   gap: 7px;
   min-height: 0;
+  overflow-y: auto;
 }
 .section {
   justify-content: space-between;
@@ -247,7 +248,20 @@ aside {
 }
 #fields {
   flex: 1;
+  min-height: 34px;
 }
+#entityBox:not([hidden]) ~ #fields {
+  flex: 0 1 auto;
+  max-height: 35%;
+}
+#entityBox {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  min-height: 170px;
+}
+#entitySearch,
 #objectSearch,
 #fieldSearch {
   flex: none;
@@ -325,16 +339,12 @@ main {
 .line {
   flex-wrap: wrap;
 }
-#advanced .line,
-details {
+#advanced .line {
   margin-top: 7px;
 }
 #entities {
-  max-height: 170px;
-}
-summary {
-  cursor: pointer;
-  margin-bottom: 6px;
+  flex: 1 1 auto;
+  min-height: 30px;
 }
 #chartChoices {
   gap: 7px 16px;

@@ -63,6 +63,15 @@
         <div class="section"><strong id="objectTitle"></strong><button id="allObjects">全选</button></div>
         <input type="search" id="objectSearch" aria-label="搜索表或设备" placeholder="搜索表或设备" />
         <div class="list" id="objects"></div>
+        <section id="entityBox" hidden>
+          <div class="section">
+            <strong id="entityTitle">设备</strong><button id="allEntities">清除选择</button>
+          </div>
+          <input type="search" id="entitySearch" aria-label="按 TAG 搜索设备" placeholder="按 TAG 搜索设备" />
+          <div id="entities" class="list"></div>
+          <button id="readEntities" class="link">列出所有设备</button>
+          <div class="hint" id="entityHint"></div>
+        </section>
         <div class="section"><strong id="fieldTitle">测点</strong><button id="allFields">全选</button></div>
         <input type="search" id="fieldSearch" aria-label="搜索测点" placeholder="搜索测点" />
         <div class="list" id="fields"></div>
@@ -124,24 +133,10 @@
                 </select>
               </div>
               <div id="tagRows"></div>
-              <details id="entityBox">
-                <summary>设备组合</summary>
-                <input
-                  type="search"
-                  id="entitySearch"
-                  placeholder="按 TAG 搜索设备"
-                  aria-label="按 TAG 搜索设备"
-                />
-                <button id="readEntities" class="link">列出所有设备</button>
-                <button id="allEntities" class="link">清除选择</button>
-                <div id="entities" class="list"></div>
-              </details>
+              <button id="pickDevices" class="link">选择设备</button>
             </div>
           </div>
-          <div id="limited" hidden>
-            <span>当前仅预览每个对象的前 5,000 行，筛选和曲线限于预览范围。</span
-            ><button class="link" id="loadAll">载入完整范围</button>
-          </div>
+          <div id="limited" hidden><span></span><button class="link" id="loadAll">载入完整范围</button></div>
           <div class="chartbar">
             <button id="toggleChart" aria-expanded="true">▾ 趋势</button>
             <select id="aggregation" aria-label="聚合">

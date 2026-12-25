@@ -27,6 +27,7 @@ const { tmpdir } = require('node:os');
 const { resolve } = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { JSDOM } = require('jsdom');
+const { executable } = require('../src/native');
 const { Reader } = require('../src/reader');
 const web = (name) => readFileSync(resolve(__dirname, '../web', name), 'utf8');
 
@@ -40,10 +41,32 @@ async function until(predicate) {
 async function setup(t, model) {
   let file = resolve(__dirname, './fixtures/complex_' + model + '.tsfile');
   let dir;
-  if (model === 'pumps') {
+  if (model === 'pumps' || model === 'signals') {
     dir = mkdtempSync(resolve(tmpdir(), 'tsfile-viewer-'));
-    file = resolve(dir, 'pumps.tsfile');
-    execFileSync(process.execPath, ['scripts/example.js', file], { cwd: resolve(__dirname, '..') });
+    file = resolve(dir, model + '.tsfile');
+    if (model === 'pumps') {
+      execFileSync(process.execPath, ['scripts/example.js', file], { cwd: resolve(__dirname, '..') });
+    } else {
+      const rows = Array.from({ length: 5001 }, (_, i) => i + ',A,1');
+      execFileSync(
+        executable('tsfile-cli'),
+        [
+          'write',
+          '--table',
+          'signals',
+          '--tag',
+          'timeseries_id',
+          'STRING',
+          '--field',
+          'value',
+          'FLOAT',
+          '--stdin',
+          '-o',
+          file,
+        ],
+        { input: ['time,timeseries_id,value', ...rows, '0,B,999', ''].join('\n') }
+      );
+    }
   }
   const reader = new Reader(file);
   const dom = new JSDOM(web('index.html'), { runScripts: 'outside-only' });
@@ -257,6 +280,33 @@ test('tree Webview: multi-selection, page drill-down, time and physical views', 
   tab('data');
   await until(() => $('range').textContent.includes('10 行'));
   assert.doesNotMatch($('rows').textContent, /xxx_int/);
+});
+
+test('table Webview counts and selects devices outside the first 5,000 rows', async (t) => {
+  const { $, tab, change } = await setup(t, 'signals');
+  assert.equal($('objectTitle').textContent, '表 · 1');
+  assert.equal($('fieldTitle').textContent, '字段 · 1');
+  assert.equal($('entityTitle').textContent, '设备 · 2');
+  assert.equal($('entityBox').hidden, false);
+  assert.equal($('readEntities').hidden, true);
+  assert.match($('limited').textContent, /前 5,000 行包含 1 个/);
+  const devices = $('entities').querySelectorAll('input');
+  assert.equal(devices.length, 2);
+  change('entitySearch', 'b', 'input');
+  assert.ok(devices[0].parentElement.hidden);
+  assert.ok(!devices[1].parentElement.hidden);
+  devices[1].click();
+  await until(() => $('range').textContent === '1–1 / 1 行');
+  assert.match($('rows').textContent, /999/);
+  assert.equal($('limited').hidden, true);
+  assert.equal($('entityTitle').textContent, '设备 · 2');
+  $('reset').click();
+  await until(() => $('range').textContent.includes('5000 行'));
+  assert.equal($('entities').querySelector('input:checked'), null);
+  tab('schema');
+  assert.match($('summary').textContent, /设备2/);
+  tab('stats');
+  await until(() => $('summary').textContent.includes('时间序列2'));
 });
 
 test('table Webview: named tags, no cross-device line, filters and schema switch', async (t) => {

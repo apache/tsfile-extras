@@ -112,13 +112,23 @@ test('table: exact TAGs, SQL NULL, empty string and literal null are different',
   const catalog = await r.open();
   assert.equal(catalog.model, 'table');
   assert.equal(catalog.objects.length, 2);
+  assert.deepEqual(
+    catalog.objects.map((o) => o.deviceCount),
+    [1, 20]
+  );
   const q = { objects: ['table2'] };
   let d = await r.query(q);
   assert.equal(d.entities.length, 20);
+  assert.deepEqual(new Set(catalog.objects[1].devices), new Set(d.entities));
   assert.deepEqual(
     d.rows.slice(0, 3).map((row) => row.values[1]),
     [null, '', 'null']
   );
+  for (const row of d.rows.slice(0, 3)) {
+    const single = await r.query({ ...q, full: true, entities: [row.entity], match: 'any' });
+    assert.deepEqual(single.entities, [row.entity]);
+    assert.deepEqual(single.rows[0].values, row.values);
+  }
   for (const [op, value, time] of [
     ['is-null', '', '0'],
     ['eq', '', '1'],

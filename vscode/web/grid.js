@@ -238,10 +238,12 @@ function metadataView({ catalog, tab, objects, stats, layout }) {
       [catalog.model === 'table' ? '表' : '设备', scoped.length],
       ['FIELD', schema.filter((c) => c.kind === 'FIELD').length],
     ];
-    if (catalog.model === 'table') summary.push(['TAG', schema.filter((c) => c.kind === 'TAG').length]);
+    if (catalog.model === 'table') {
+      summary.push(['TAG', schema.filter((c) => c.kind === 'TAG').length]);
+      summary.push(['设备', scoped.reduce((n, o) => n + o.deviceCount, 0)]);
+    }
     if (deviceMode) {
       const lookup = new Map(scoped.map((o) => [o.name, o.columns]));
-      const devices = new Set();
       items = [];
       for (const r of stats) {
         const cols = lookup.get(r.object);
@@ -251,7 +253,6 @@ function metadataView({ catalog, tab, objects, stats, layout }) {
             .filter((c) => c.kind === 'TAG')
             .map((c) => c.name + '=' + cellText(r['tag.' + c.name], 'STRING'))
             .join(' · ') || r.object;
-        devices.add(JSON.stringify([r.object, device]));
         const c = cols.find((c) => c.kind === 'FIELD' && c.name === r.field);
         items.push({
           object: r.object,
@@ -265,13 +266,14 @@ function metadataView({ catalog, tab, objects, stats, layout }) {
         });
       }
       fields = ['object', 'device', 'name', 'type', 'encoding', 'compression', 'min_time', 'max_time'];
-      summary.push(['设备', devices.size], ['时间序列', items.length]);
+      summary.push(['时间序列', items.length]);
     } else if (tab === 'schema') {
       fields = ['object', 'name', 'kind', 'type', 'encoding', 'compression'];
       items = schema;
     } else {
       const names = new Set(scoped.map((o) => o.name));
       items = stats.filter((r) => names.has(r.object));
+      if (catalog.model === 'table') summary.push(['时间序列', items.length]);
       fields = Object.keys(stats[0] || {}).filter((k) => k !== 'model');
       let lo, hi;
       for (const r of items) {

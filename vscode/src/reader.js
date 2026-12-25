@@ -80,6 +80,25 @@ function normalize(catalog, q) {
     if (!tags.some((c) => c.name === rule.name) || !['eq', 'neq', 'is-null', 'not-null'].includes(rule.op))
       throw Error('无效的 TAG 条件');
   }
+  // A single indexed device is an AND of its TAGs. Pushing this filter
+  // down lets the native reader skip other devices before populating SQLite.
+  let filters = q.tags || [];
+  let any = q.match === 'any';
+  if (
+    q.full === true &&
+    !filters.length &&
+    q.entities?.length === 1 &&
+    selected[0].devices?.includes(q.entities[0]) &&
+    tags.length <= 512 // TSFILE_MAX_EXPRESSION_DEPTH
+  ) {
+    const values = JSON.parse(q.entities[0]);
+    filters = tags.map(({ name }, i) => ({
+      name,
+      op: values[i] === null ? 'is-null' : 'eq',
+      value: values[i],
+    }));
+    any = false;
+  }
   for (const item of selected) {
     const all = item.columns.filter((c) => c.kind === 'FIELD');
     const cols = all.filter((c) => !wanted.size || wanted.has(c.name));
@@ -94,8 +113,8 @@ function normalize(catalog, q) {
       names: [...tags, ...cols].map((c) => c.name),
       start,
       end,
-      tags: q.tags || [],
-      any: q.match === 'any',
+      tags: filters,
+      any,
       types: new Map(cols.map((c) => [c.name, c.type])),
     });
   }

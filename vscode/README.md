@@ -38,14 +38,24 @@ same editor and commands, and VS Code treats them as separate installations.
    and select the file.
 2. Open a trusted local workspace. Choose **TsFile: Open File…** or open a
    `.tsfile` directly. Use **Reopen Editor With…** to change the file association.
-3. Pick a table or tree devices and select measurements. Adjust the time bounds
+3. Pick a table and its devices or select tree devices. Adjust the time bounds
    and TAG filters. Click a chart point to locate its row. Save a view to
    remember the query and chart settings in the current workspace.
 4. Export matching rows as CSV or JSON, or save the chart as PNG or SVG.
 
-The default preview reads up to 5,000 rows per selected object. Value filters,
-sorting and plots operate on the loaded range. Use **查询全部** for a complete
-scan. Row export always scans the full matching selection. Full scans and
+In a table, **字段** counts FIELD columns and **设备** counts distinct TAG
+combinations in the table index. One field can have a time series on many
+devices. **Schema → 设备测点** lists those series. The sidebar loads device
+names for up to 5,000 devices per table within a shared 4 MiB budget. For
+larger lists, **列出所有设备** reads file statistics on demand.
+
+The default preview reads up to 5,000 rows per selected object. It may cover
+only some of the devices. Selecting a device in the sidebar queries its full
+matching range. **重置** restores the preview. Value filters, sorting and plots
+operate on the loaded range. Use **查询全部** for a complete scan. The chart
+displays up to 64 series and reports how many were omitted.
+
+Row export always scans the full matching selection. Full scans and
 sorting can use substantial temporary disk space. Refresh after external file
 changes. JSON represents timestamps and INT64 values as decimal strings and
 non-finite numbers as `"NaN"`, `"Infinity"` or `"-Infinity"`. Null stays null.

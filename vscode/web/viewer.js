@@ -112,7 +112,10 @@
     tagNames = cols.filter((c) => c.kind === 'TAG').map((c) => c.name);
     const names = available.map((c) => c.name);
     state.fields = state.fields.filter((c) => names.includes(c));
-    $('fieldTitle').textContent = '测点 · ' + names.length;
+    const label = isTable() ? '字段' : '测点';
+    $('fieldTitle').textContent = label + ' · ' + names.length;
+    $('fieldSearch').placeholder = '搜索' + label;
+    $('fieldSearch').ariaLabel = $('fieldSearch').placeholder;
     list(
       'fields',
       available.map((c) => [c.name, c.name, c.type]),
@@ -120,6 +123,9 @@
     );
     filterList('fields', 'fieldSearch');
     $('tableFilters').hidden = !tagNames.length;
+    $('entityBox').hidden = !tagNames.length || state.tab !== 'data';
+    allEntities = null;
+    if (tagNames.length) updateEntities([]);
     updateProjection();
   }
   function updateProjection() {
@@ -131,9 +137,10 @@
       $('valueField').value
     );
     $('allFields').textContent = state.fields.length ? '清除' : '全选';
+    const label = isTable() ? '字段' : '测点';
     $('fieldHint').textContent = state.fields.length
-      ? '已选 ' + state.fields.length + ' 个测点'
-      : '未勾选时读取全部测点';
+      ? '已选 ' + state.fields.length + ' 个' + label
+      : '未勾选时读取全部' + label;
     // A sidebar change follows the projected fields. An explicit empty curve selection means all.
     if (state.chartFields === null)
       state.chartFields = state.fields.length ? [...state.fields] : numeric.slice(0, 1).map((c) => c.name);
@@ -158,8 +165,16 @@
     filterList('objects', 'objectSearch');
     updateFields();
   }
-  function updateEntities(entities) {
-    if (state.stats) {
+  function entityHint() {
+    $('allEntities').hidden = !state.entities.length;
+    $('entityHint').textContent = state.entities.length
+      ? '已选 ' + state.entities.length + ' 个设备'
+      : '未勾选时不按设备筛选';
+  }
+  function updateEntities(loaded) {
+    const table = selectedObjects()[0];
+    let entities = table.devices;
+    if (!entities && state.stats) {
       entities = [
         ...new Set(
           state.stats
@@ -168,17 +183,20 @@
         ),
       ];
     }
-    $('readEntities').hidden = !!state.stats;
+    entities ??= loaded;
+    $('entityTitle').textContent = '设备 · ' + table.deviceCount;
+    $('entitySearch').placeholder = '搜索 ' + tagNames.join(' / ');
+    $('readEntities').hidden = entities.length >= table.deviceCount;
+    entityHint();
+    if (entities === allEntities) return;
     allEntities = entities;
-    const entries = entities.map((key) => [
-      key,
-      JSON.parse(key)
-        .map((v, i) => tagNames[i] + '=' + cellText(v, 'STRING'))
-        .join(' · '),
-    ]);
-    for (const key of state.entities) if (!entities.includes(key)) entries.push([key, key]);
-    $('entityBox').querySelector('summary').textContent =
-      '设备组合 · ' + state.entities.length + ' / ' + entries.length + '（未勾选时包含全部）';
+    const entries = Array.from(new Set([...entities, ...state.entities]), (key) => {
+      const values = JSON.parse(key);
+      const label = values.map(
+        (v, i) => (tagNames.length === 1 ? '' : tagNames[i] + '=') + cellText(v, 'STRING')
+      );
+      return [key, label.join(' · ')];
+    });
     list('entities', entries, state.entities);
     filterList('entities', 'entitySearch');
   }
@@ -189,6 +207,7 @@
     }
     state.objects = objects;
     state.entities = [];
+    $('entitySearch').value = '';
     state.fields = [];
     state.chartFields = null;
     $('tagRows').replaceChildren();
@@ -284,6 +303,7 @@
   function openTab(tab) {
     clearTimeout(timer);
     state.tab = tab;
+    $('entityBox').hidden = !tagNames.length || tab !== 'data';
     $('data').hidden = tab !== 'data';
     $('meta').hidden = tab === 'data';
     for (const button of $('tabs').children)
@@ -368,6 +388,16 @@
   function paintRows() {
     const { total, offset, size, rows, columns, truncated } = data;
     $('limited').hidden = !truncated;
+    if (truncated) {
+      const scope = tagNames.length
+        ? '当前表有 ' +
+          selectedObjects()[0].deviceCount +
+          ' 个设备，前 5,000 行包含 ' +
+          data.entities.length +
+          ' 个。'
+        : '当前仅预览每个对象的前 5,000 行。';
+      $('limited').querySelector('span').textContent = scope + '筛选和曲线限于预览范围。';
+    }
     $('offset').value = offset;
     $('range').textContent =
       (total ? offset + 1 : 0) +
@@ -638,16 +668,22 @@
     for (const input of $('fields').querySelectorAll('input')) input.checked = !state.fields.length;
     $('fields').onchange();
   };
+  $('pickDevices').onclick = () => {
+    document.querySelector('aside').hidden = false;
+    $('entitySearch').focus();
+  };
   $('readEntities').onclick = () => send('stats');
   $('schemaMode').onchange = () => openTab('schema');
   $('entities').onchange = () => {
     state.entities = checked('entities');
+    entityHint();
     if (state.entities.length) state.full = true;
     filtered();
   };
   $('allEntities').onclick = () => {
     state.entities = [];
-    updateEntities(allEntities);
+    for (const input of $('entities').querySelectorAll('input')) input.checked = false;
+    entityHint();
     filtered();
   };
   $('chartChoices').onchange = () => {
