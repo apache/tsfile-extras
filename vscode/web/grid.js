@@ -145,7 +145,6 @@ function renderGrid(
 }
 
 const headers = {
-  object: '对象',
   name: '列名',
   kind: '类别',
   type: '类型',
@@ -192,20 +191,14 @@ function compare(a, b) {
   return String(a).localeCompare(String(b), undefined, { numeric: true });
 }
 
-function metadataView({ catalog, tab, objects, stats, layout }) {
+function metadataView({ catalog, tab, stats, layout }) {
   const get = (id) => document.getElementById(id);
-  const physical = tab === 'physical';
-  const level = get('level').value;
-  get('level').hidden = !physical;
-  get('scopeLabel').hidden = physical;
-  const deviceMode = tab === 'schema' && catalog.model === 'table' && get('schemaMode').value === 'devices';
-  const scoped =
-    physical || !get('scope').checked
-      ? catalog.objects
-      : catalog.objects.filter((o) => objects.includes(o.name));
-  const schema = scoped.flatMap((o) => o.columns.map((c) => ({ object: o.name, ...c })));
-  let items, fields, summary;
-  if (physical) {
+  const table = catalog.model === 'table';
+  const objectLabel = table ? '表名' : '设备';
+  let items, fields, summary, placeholder;
+  if (tab === 'physical') {
+    const level = get('level').value;
+    placeholder = level === 'groups' ? '搜索设备、组号…' : '搜索设备、测点、偏移…';
     items = layout[level];
     summary = [
       ['设备', layout.deviceCount],
@@ -234,16 +227,19 @@ function metadataView({ catalog, tab, objects, stats, layout }) {
       pages: ['group', 'device', 'name', 'chunk', 'offset', 'header', 'raw', 'compressed'],
     }[level];
   } else {
+    const { objects } = catalog;
+    const schema = objects.flatMap((o) => o.columns.map((c) => ({ object: o.name, ...c })));
     summary = [
-      [catalog.model === 'table' ? '表' : '设备', scoped.length],
-      ['FIELD', schema.filter((c) => c.kind === 'FIELD').length],
+      [table ? '表' : '设备', objects.length],
+      [table ? 'FIELD' : '测点', schema.filter((c) => c.kind === 'FIELD').length],
     ];
-    if (catalog.model === 'table') {
+    if (table) {
       summary.push(['TAG', schema.filter((c) => c.kind === 'TAG').length]);
-      summary.push(['设备', scoped.reduce((n, o) => n + o.deviceCount, 0)]);
+      summary.push(['设备', objects.reduce((n, o) => n + o.deviceCount, 0)]);
     }
-    if (deviceMode) {
-      const lookup = new Map(scoped.map((o) => [o.name, o.columns]));
+    if (tab === 'schema' && table && get('schemaMode').value === 'devices') {
+      placeholder = '搜索表名、设备、测点…';
+      const lookup = new Map(objects.map((o) => [o.name, o.columns]));
       items = [];
       for (const r of stats) {
         const cols = lookup.get(r.object);
@@ -268,12 +264,13 @@ function metadataView({ catalog, tab, objects, stats, layout }) {
       fields = ['object', 'device', 'name', 'type', 'encoding', 'compression', 'min_time', 'max_time'];
       summary.push(['时间序列', items.length]);
     } else if (tab === 'schema') {
+      placeholder = table ? '搜索表名、列名、类型…' : '搜索设备、测点、类型…';
       fields = ['object', 'name', 'kind', 'type', 'encoding', 'compression'];
       items = schema;
     } else {
-      const names = new Set(scoped.map((o) => o.name));
-      items = stats.filter((r) => names.has(r.object));
-      if (catalog.model === 'table') summary.push(['时间序列', items.length]);
+      placeholder = table ? '搜索表名、TAG 值、测点…' : '搜索设备、测点、类型…';
+      items = stats;
+      if (table) summary.push(['时间序列', items.length]);
       fields = Object.keys(stats[0] || {}).filter((k) => k !== 'model');
       let lo, hi;
       for (const r of items) {
@@ -290,12 +287,16 @@ function metadataView({ catalog, tab, objects, stats, layout }) {
       return span;
     })
   );
+  get('search').placeholder = placeholder;
   const term = get('search').value.trim().toLowerCase();
   const rows = items
     .filter((item) => !term || fields.some((k) => String(item[k]).toLowerCase().includes(term)))
     .map((item) => ({ values: fields.map((k) => item[k]) }));
-  get('hits').textContent = rows.length + ' 条';
-  const columns = fields.map((k) => ({ key: headers[k] || k, type: k.startsWith('tag.') ? 'STRING' : null }));
+  get('hits').textContent = term ? '匹配 ' + rows.length + ' / ' + items.length + ' 条' : rows.length + ' 条';
+  const columns = fields.map((k) => ({
+    key: k === 'object' ? objectLabel : headers[k] || k,
+    type: k.startsWith('tag.') ? 'STRING' : null,
+  }));
   function draw(sort) {
     if (sort) rows.sort((a, b) => compare(a.values[sort.index], b.values[sort.index]) * (sort.desc ? -1 : 1));
     renderGrid(get('metadata'), columns, rows, { sort, onSort: draw });

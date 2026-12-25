@@ -138,7 +138,7 @@
     );
     filterList('fields', 'fieldSearch');
     $('tableFilters').hidden = !tagNames.length;
-    $('entityBox').hidden = !tagNames.length || state.tab !== 'data';
+    $('entityBox').hidden = !tagNames.length;
     allEntities = null;
     if (tagNames.length) updateEntities([]);
     updateProjection();
@@ -231,8 +231,7 @@
     updateObjects();
     state.sort = { index: 0, desc: false };
     state.full = false;
-    if (state.tab === 'data') query();
-    else openTab(state.tab);
+    query();
   }
 
   function addTag() {
@@ -317,12 +316,16 @@
   }
   function showTab(tab) {
     state.tab = tab;
-    $('entityBox').hidden = !tagNames.length || tab !== 'data';
-    $('data').hidden = $('result').hidden = $('pagination').hidden = tab !== 'data';
-    $('meta').hidden = $('hits').hidden = tab === 'data';
+    const preview = tab === 'data';
+    $('preview').hidden = $('previewActions').hidden = !preview;
+    $('result').hidden = $('pagination').hidden = !preview;
+    $('meta').hidden = $('hits').hidden = preview;
+    $('schemaMode').hidden = tab !== 'schema' || !isTable();
+    $('level').hidden = tab !== 'physical';
     for (const button of $('tabs').children)
       button.setAttribute('aria-pressed', String(button.dataset.tab === tab));
     $('search').value = '';
+    $('search').placeholder = '搜索元数据…';
   }
   function openTab(tab) {
     clearTimeout(timer);
@@ -337,7 +340,6 @@
     $('metadata').replaceChildren();
     $('summary').replaceChildren();
     $('hits').textContent = '';
-    $('schemaMode').hidden = tab !== 'schema' || !isTable();
     if (
       (tab === 'stats' || (tab === 'schema' && isTable() && $('schemaMode').value === 'devices')) &&
       !state.stats
@@ -645,11 +647,12 @@
     }
   });
 
-  $('side').onclick = () => {
-    const side = document.querySelector('aside');
-    side.hidden = !side.hidden;
-  };
-  document.querySelector('aside').hidden = window.innerWidth <= 760;
+  function showSidebar(open) {
+    $('sidebar').hidden = !open;
+    $('side').setAttribute('aria-expanded', String(open));
+  }
+  $('side').onclick = () => showSidebar($('sidebar').hidden);
+  showSidebar(window.innerWidth > 760);
   $('refresh').onclick = () => send('open');
   $('cancel').onclick = () => {
     cancel();
@@ -675,7 +678,7 @@
     $('fields').onchange();
   };
   $('pickDevices').onclick = () => {
-    document.querySelector('aside').hidden = false;
+    showSidebar(true);
     $('entitySearch').focus();
   };
   $('readEntities').onclick = () => send('stats');
@@ -703,7 +706,7 @@
   ])
     $(search).oninput = () => filterList(id, search);
   for (const button of $('tabs').children) button.onclick = () => openTab(button.dataset.tab);
-  for (const id of ['search', 'level', 'scope'])
+  for (const id of ['search', 'level'])
     $(id).oninput = () => {
       if (
         (state.tab === 'schema' &&
@@ -781,7 +784,7 @@
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault();
-      if (state.tab === 'data') document.querySelector('aside').hidden = false;
+      if (state.tab === 'data') showSidebar(true);
       $(state.tab === 'data' ? 'fieldSearch' : 'search').focus();
     }
   });

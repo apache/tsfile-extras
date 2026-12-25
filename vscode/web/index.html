@@ -31,55 +31,62 @@
   </head>
   <body>
     <header>
-      <button id="side" aria-label="切换侧栏" title="切换侧栏">
-        <svg viewBox="0 0 16 16">
-          <rect x="1.5" y="2" width="13" height="12" rx="1.5" />
-          <path d="M6 2v12" />
-        </svg>
-      </button>
       <svg class="logo" viewBox="0 0 24 24"><path d="M2 14h4l3-9 5 15 3-10 2 4h3" /></svg>
       <strong id="file">TsFile Viewer</strong><span id="info"></span>
       <span class="spacer"></span>
+      <div id="previewActions" hidden>
+        <button id="side" aria-controls="sidebar" aria-label="切换筛选侧栏" title="切换筛选侧栏">
+          <svg viewBox="0 0 16 16">
+            <rect x="1.5" y="2" width="13" height="12" rx="1.5" />
+            <path d="M6 2v12" />
+          </svg>
+        </button>
+        <select id="views" aria-label="本地视图">
+          <option value="">视图…</option>
+        </select>
+        <select id="export" aria-label="导出" disabled>
+          <option value="">导出…</option>
+          <option value="csv">数据 · CSV</option>
+          <option value="json">数据 · JSON</option>
+          <option value="png">图表 · PNG</option>
+          <option value="svg">图表 · SVG</option>
+        </select>
+      </div>
       <button id="refresh" title="重新读取文件" aria-label="重新读取文件">
         <svg viewBox="0 0 16 16"><path d="M14 2v5H9M2.5 5A6 6 0 1 0 14 9M4 3.5A6 6 0 0 1 14 7" /></svg>
       </button>
-      <select id="views" aria-label="本地视图">
-        <option value="">视图…</option>
-      </select>
-      <select id="export" aria-label="导出" disabled>
-        <option value="">导出…</option>
-        <option value="csv">数据 · CSV</option>
-        <option value="json">数据 · JSON</option>
-        <option value="png">图表 · PNG</option>
-        <option value="svg">图表 · SVG</option>
-      </select>
     </header>
-    <div id="workspace" hidden>
-      <aside>
-        <div class="section"><strong id="objectTitle"></strong><button id="allObjects">全选</button></div>
-        <input type="search" id="objectSearch" aria-label="搜索表或设备" placeholder="搜索表或设备" />
-        <div class="list" id="objects"></div>
-        <section id="entityBox" hidden>
-          <div class="section">
-            <strong id="entityTitle">设备</strong><button id="allEntities">清除选择</button>
-          </div>
-          <input type="search" id="entitySearch" aria-label="按 TAG 搜索设备" placeholder="按 TAG 搜索设备" />
-          <div id="entities" class="list"></div>
-          <button id="readEntities" class="link">列出所有设备</button>
-          <div class="hint" id="entityHint"></div>
-        </section>
-        <div class="section"><strong id="fieldTitle">测点</strong><button id="allFields">全选</button></div>
-        <input type="search" id="fieldSearch" aria-label="搜索测点" placeholder="搜索测点" />
-        <div class="list" id="fields"></div>
-        <div class="hint" id="fieldHint">未勾选时读取全部测点</div>
-      </aside>
-      <main>
-        <nav id="tabs" aria-label="视图">
-          <button data-tab="data" aria-pressed="true">数据预览</button>
-          <button data-tab="schema">Schema</button>
-          <button data-tab="stats">统计</button>
-          <button data-tab="physical">物理结构</button>
-        </nav>
+    <main id="workspace" hidden>
+      <nav id="tabs" aria-label="视图">
+        <button data-tab="data" aria-pressed="true">数据预览</button>
+        <button data-tab="schema">Schema</button>
+        <button data-tab="stats">统计</button>
+        <button data-tab="physical">物理结构</button>
+      </nav>
+      <div id="preview">
+        <aside id="sidebar">
+          <div class="section"><strong id="objectTitle"></strong><button id="allObjects">全选</button></div>
+          <input type="search" id="objectSearch" aria-label="搜索表或设备" placeholder="搜索表或设备" />
+          <div class="list" id="objects"></div>
+          <section id="entityBox" hidden>
+            <div class="section">
+              <strong id="entityTitle">设备</strong><button id="allEntities">清除选择</button>
+            </div>
+            <input
+              type="search"
+              id="entitySearch"
+              aria-label="按 TAG 搜索设备"
+              placeholder="按 TAG 搜索设备"
+            />
+            <div id="entities" class="list"></div>
+            <button id="readEntities" class="link">列出所有设备</button>
+            <div class="hint" id="entityHint"></div>
+          </section>
+          <div class="section"><strong id="fieldTitle">测点</strong><button id="allFields">全选</button></div>
+          <input type="search" id="fieldSearch" aria-label="搜索测点" placeholder="搜索测点" />
+          <div class="list" id="fields"></div>
+          <div class="hint" id="fieldHint">未勾选时读取全部测点</div>
+        </aside>
         <section id="data">
           <div id="toolbar">
             <select id="unit" aria-label="时间显示精度" title="选择 UTC 显示精度。文件时间单位可在筛选中指定">
@@ -168,7 +175,9 @@
           </div>
           <div class="scroller" id="rows"></div>
         </section>
-        <section id="meta" hidden>
+      </div>
+      <section id="meta" hidden>
+        <div id="metaBar">
           <div id="summary"></div>
           <div class="line">
             <select id="schemaMode" aria-label="模型视图" hidden>
@@ -180,13 +189,12 @@
               <option value="chunks">Chunk</option>
               <option value="pages">Page</option>
             </select>
-            <input type="search" id="search" aria-label="搜索元数据" placeholder="搜索名称、类型、设备…" />
-            <label id="scopeLabel"><input type="checkbox" id="scope" checked />仅所选对象</label>
+            <input type="search" id="search" aria-label="搜索元数据" />
           </div>
-          <div class="scroller" id="metadata"></div>
-        </section>
-      </main>
-    </div>
+        </div>
+        <div class="scroller" id="metadata"></div>
+      </section>
+    </main>
     <footer>
       <div id="status">
         <div id="busy" hidden><span role="status"></span><button class="link" id="cancel">取消</button></div>

@@ -303,6 +303,43 @@ test('tree Webview plots the selected measurements together and resets on clear'
   assert.ok(charts.at(-1).series.some((s) => s.name === 'root.t3 · xx_double'));
 });
 
+test('metadata searches the whole file without changing the preview sidebar or projection', async (t) => {
+  const { $, doc, tab, change, w } = await setup(t, 'tree');
+  const visible = (el) => !el.closest('[hidden]');
+  const find = () => w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'f', metaKey: true }));
+  const field = $('fields').querySelector('input[value="xx_double"]');
+  field.click();
+  await until(() => $('rows').querySelectorAll('th[data-kind="FIELD"]').length === 1);
+  for (const name of ['schema', 'stats', 'physical']) {
+    tab(name);
+    assert.ok(visible($('tabs')) && visible($('search')));
+    for (const id of ['side', 'objects', 'fields', 'views', 'export', 'pagination'])
+      assert.ok(!visible($(id)), id);
+    assert.equal($('level').hidden, name !== 'physical');
+    assert.equal($('search').value, '');
+    find();
+    assert.equal(doc.activeElement, $('search'));
+    await until(() => $('hits').textContent !== '');
+    change('search', 'ROOT.TEST.D1', 'input');
+    assert.equal($('hits').textContent, name === 'physical' ? '匹配 1 / 3 条' : '匹配 5 / 11 条');
+    assert.match($('metadata').textContent, /root\.test\.d1/);
+  }
+  tab('data');
+  await until(() => $('workspace').getAttribute('aria-busy') === 'false');
+  assert.ok(visible(field) && field.checked);
+  assert.equal($('objects').querySelector('input:checked').value, 'root.t3');
+  assert.equal($('rows').querySelectorAll('th[data-kind="FIELD"]').length, 1);
+  $('side').click();
+  tab('schema');
+  find();
+  tab('data');
+  assert.ok(!visible(field));
+  find();
+  assert.ok(visible(field));
+  assert.equal(doc.activeElement, $('fieldSearch'));
+  await until(() => $('workspace').getAttribute('aria-busy') === 'false');
+});
+
 test('tree Webview: multi-selection, page drill-down, time and physical views', async (t) => {
   const { $, doc, tab, charts, events, change } = await setup(t, 'tree');
   assert.match($('info').textContent, /树模型/);
@@ -323,11 +360,12 @@ test('tree Webview: multi-selection, page drill-down, time and physical views', 
   change('level', 'pages', 'input');
   assert.equal($('hits').textContent, '11 条');
   change('search', 'xx_double', 'input');
-  assert.equal($('hits').textContent, '1 条');
+  assert.equal($('hits').textContent, '匹配 1 / 11 条');
   tab('schema');
   assert.equal($('hits').textContent, '11 条');
-  doc.querySelectorAll('#objects input')[2].click();
   tab('data');
+  await until(() => $('workspace').getAttribute('aria-busy') === 'false');
+  doc.querySelectorAll('#objects input')[2].click();
   await until(() => $('range').textContent.includes('10 行'));
   assert.doesNotMatch($('rows').textContent, /xxx_int/);
 });
@@ -374,15 +412,23 @@ test('table Webview: named tags, no cross-device line, filters and schema switch
   await until(() => $('range').textContent === '1–1 / 1 行');
   assert.match($('rows').textContent, /rack2/);
   tab('schema');
-  assert.equal($('hits').textContent, '4 条');
+  assert.ok($('entities').closest('[hidden]'));
+  assert.equal($('hits').textContent, '5 条');
+  change('search', 'table1', 'input');
+  assert.equal($('hits').textContent, '匹配 1 / 5 条');
   change('schemaMode', 'devices');
-  await until(() => $('hits').textContent === '20 条');
+  await until(() => $('hits').textContent === '21 条');
   assert.match($('metadata').textContent, /site=NULL/);
   assert.match($('metadata').textContent, /site="null"/);
   tab('stats');
-  assert.equal($('hits').textContent, '20 条');
+  assert.equal($('hits').textContent, '21 条');
+  change('search', 'rack2', 'input');
+  assert.match($('metadata').textContent, /rack2/);
   tab('data');
   await until(() => $('workspace').getAttribute('aria-busy') === 'false');
+  assert.equal($('range').textContent, '1–1 / 1 行');
+  assert.equal($('tagRows').querySelector('input').value, 'null');
+  assert.ok(!$('entities').closest('[hidden]'));
   $('reset').click();
   await until(() => $('range').textContent.includes('20 行'));
   change('unit', 'ns');

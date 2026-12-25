@@ -43,6 +43,11 @@ same editor and commands, and VS Code treats them as separate installations.
    remember the query and chart settings in the current workspace.
 4. Export matching rows as CSV or JSON, or save the chart as PNG or SVG.
 
+The filter sidebar belongs to the data preview. **Schema**, **统计** (statistics)
+and **物理结构** (physical layout) use the full editor width and cover the whole
+file. Search within a tab with Ctrl+F (Cmd+F on macOS). Returning to the preview
+restores the sidebar and your selections.
+
 In a table, **字段** counts FIELD columns and **设备** counts distinct TAG
 combinations in the table index. One field can have a time series on many
 devices. **Schema → 设备测点** lists those series. The sidebar loads device
