@@ -36,11 +36,13 @@ emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_FLAGS=-sMEMORY64=2 -DTsFile_DIR="$TSFILE_HOME/lib/cmake/TsFile"
 npm run build
 npm test
+npm run test:tree
 npm run smoke
 ```
 
 The build consumes `TsFile::tsfile` and the public
-`tsfile/cwrapper/tsfile_cwrapper.h` API. It does not fetch or build TsFile.
+`tsfile/cwrapper/tsfile_cwrapper.h` API. The large tree scan also depends
+on SDK internals described below. The build does not fetch or build TsFile.
 The staging script renders the [TsFile icon](../vscode/resources/tsfile.svg)
 and copies the [table](../vscode/test/fixtures/complex_table.tsfile) and
 [tree](../vscode/test/fixtures/complex_tree.tsfile) fixtures already in this
@@ -106,8 +108,33 @@ The writer splits large requests below the
 and tracks newly created worksheet IDs for cleanup. Keep the worker,
 JavaScript modules and Wasm file on the same origin.
 
+### Large tree indexes
+
+In a fragmented tree file the chunk statistics of one device can exceed
+the available Wasm memory when materialized together. For tree metadata
+larger than 8 MiB, [tree_scan.cpp](native/tree_scan.cpp) walks the measurement
+index and skips chunk lists during schema discovery. For aligned devices
+the reader then advances one cursor per series alongside the shared clock.
+The SDK decodes the pages, with a 16 MiB read cache for the small data
+reads. The cursor windows start at 1–128 KiB per series and can grow to
+8 MiB for an individual metadata record. Non-aligned device queries and
+table queries still use the standard C API.
+
+This path relies on the installed C++ implementation headers for
+`TsFileIOReader`, `DeviceMetaIterator`, `TimeseriesIndex`, `ChunkMeta`,
+`CachedRandomAccessReadFile`, `AlignedChunkReader` and `TableResultSet`.
+It also relies on the SDK's series header layout and the C result handle
+wrapping a C++ `ResultSet*`. Recheck these interfaces and the regression
+test when changing SDK revisions.
+
+### Tests
+
 - `npm test` exercises projection, name collisions, cell types, payload
   splitting, sheet continuation and rollback against an in-memory workbook.
+- `npm run test:tree` builds a separate Wasm test and runs it in Node.js.
+  It creates a synthetic aligned file with many small chunks in memory and
+  verifies sparse values, long string statistics, index and row boundaries,
+  and detection of a truncated chunk list.
 - `npm run smoke` uses installed Google Chrome. `BROWSER=webkit npm run smoke`
   uses a matching Playwright WebKit installation. Both exercise the staged
   pane and real Wasm against the two fixtures with a simulated Office host.

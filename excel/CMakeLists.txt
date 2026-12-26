@@ -32,13 +32,25 @@ if(NOT sdk_type STREQUAL "STATIC_LIBRARY")
   message(FATAL_ERROR "The Excel reader requires a static TsFile SDK")
 endif()
 
+add_library(tree_scan STATIC native/tree_scan.cpp)
+target_compile_features(tree_scan PUBLIC cxx_std_17)
+target_compile_options(tree_scan PUBLIC -fexceptions -sMEMORY64=2)
+target_link_libraries(tree_scan PUBLIC TsFile::tsfile)
+target_link_options(tree_scan INTERFACE
+  -fexceptions -sMEMORY64=2 -sDYNAMIC_EXECUTION=0
+  -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576
+)
+
 add_executable(reader native/reader.cpp)
-target_compile_features(reader PRIVATE cxx_std_17)
-target_compile_options(reader PRIVATE -fexceptions -sMEMORY64=2)
-target_link_libraries(reader PRIVATE TsFile::tsfile)
+target_link_libraries(reader PRIVATE tree_scan)
 target_link_options(reader PRIVATE
-  -fexceptions -sMEMORY64=2 -lembind -lworkerfs.js
+  -lembind -lworkerfs.js
   -sENVIRONMENT=worker -sMODULARIZE=1 -sEXPORT_ES6=1
-  -sDYNAMIC_EXECUTION=0 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576
   -sEXPORTED_RUNTIME_METHODS=FS,WORKERFS
 )
+
+# Generate and read a synthetic file inside the test's in-memory filesystem.
+add_executable(tree_scan_test EXCLUDE_FROM_ALL test/tree_scan_test.cpp)
+target_link_libraries(tree_scan_test PRIVATE tree_scan)
+target_link_options(tree_scan_test PRIVATE -sENVIRONMENT=node -sEXIT_RUNTIME=1)
+set_target_properties(tree_scan_test PROPERTIES SUFFIX ".cjs")

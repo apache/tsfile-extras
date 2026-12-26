@@ -10,6 +10,7 @@
     "mac-test": "node scripts/mac-test.js",
     "start": "node scripts/serve.js",
     "test": "node --test test/*.test.js",
+    "test:tree": "cmake --build build --target tree_scan_test && node build/tree_scan_test.cjs",
     "smoke": "node test/smoke.js"
   },
   "devDependencies": {

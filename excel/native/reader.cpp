@@ -18,6 +18,7 @@
  */
 
 #include <emscripten/bind.h>
+#include <tsfile/cwrapper/errno_define_c.h>
 #include <tsfile/cwrapper/tsfile_cwrapper.h>
 
 #include <cstdint>
@@ -25,14 +26,18 @@
 #include <string>
 #include <vector>
 
+#include "tree_scan.h"
+
 namespace {
 using emscripten::val;
+constexpr char kPath[] = "/input/data.tsfile";
 
 void fail(const std::string& message) {
   val::global("Error").new_(message).throw_();
 }
 
 void check(ERRNO code, const char* operation) {
+  if (code == RET_OOM) fail("memory");
   if (code) fail(std::string(operation) + " (" + std::to_string(code) + ")");
 }
 
@@ -59,16 +64,17 @@ class Reader {
   val open() {
     ERRNO error = 0;
     check(tsfile_set_file_read_backend(TSFILE_READ_BACKEND_PREAD), "pread");
-    reader_ = tsfile_reader_new("/input/data.tsfile", &error);
+    reader_ = tsfile_reader_new(kPath, &error);
     check(error, "Open TsFile");
     if (!reader_) fail("Missing reader");
 
     Catalog catalog;
-    check(tsfile_reader_get_all_table_schemas_checked(
-              reader_, &catalog.tables, &catalog.count),
+    check(tsfile_reader_get_all_table_schemas_checked(reader_, &catalog.tables,
+                                                      &catalog.count),
           "Table schema");
     table_ = catalog.count > 0;
-    if (!table_) {
+    if (!table_) check(excel::indexLargeTree(kPath, index_), "Tree index");
+    if (!table_ && index_.empty()) {
       check(tsfile_reader_get_all_timeseries_schemas_checked(
                 reader_, &catalog.devices, &catalog.count),
             "Tree schema");
@@ -76,6 +82,16 @@ class Reader {
 
     val result = val::object();
     val objects = val::array();
+    for (const auto& [name, columns] : index_) {
+      val object = val::object();
+      object.set("name", name);
+      val names = val::array();
+      for (const auto& column : columns) {
+        if (!column.name.empty()) names.call<void>("push", column.name);
+      }
+      object.set("columns", names);
+      objects.call<void>("push", object);
+    }
     for (uint32_t i = 0; i < catalog.count; ++i) {
       val object = val::object();
       val names = val::array();
@@ -91,7 +107,8 @@ class Reader {
         const auto& device = catalog.devices[i];
         object.set("name", std::string(device.device_name));
         for (int j = 0; j < device.timeseries_num; ++j) {
-          names.set(j, std::string(device.timeseries_schema[j].timeseries_name));
+          names.set(j,
+                    std::string(device.timeseries_schema[j].timeseries_name));
         }
       }
       object.set("columns", names);
@@ -105,17 +122,27 @@ class Reader {
   val query(const std::string& name, const val& columns) {
     closeQuery();
     auto names = emscripten::vecFromJSArray<std::string>(columns);
-    std::vector<char*> paths;
-    for (auto& column : names) {
-      if (!table_) column = name + "." + column;
-      paths.push_back(column.data());
-    }
+    const auto device = index_.find(name);
+    const bool aligned = device != index_.end() && !device->second.empty() &&
+                         device->second.front().name.empty();
     ERRNO error = 0;
-    rows_ = table_ ? tsfile_reader_query_table(
-                         reader_, name.c_str(), paths.data(), paths.size(),
-                         INT64_MIN, INT64_MAX, 0, -1, nullptr, 0, &error)
-                   : tsfile_reader_query_tree(reader_, paths.data(), paths.size(),
-                                              INT64_MIN, INT64_MAX, &error);
+    if (aligned) {
+      storage::ResultSet* result = nullptr;
+      error = excel::queryAligned(kPath, device->second, result);
+      rows_ = result;
+    } else {
+      std::vector<char*> paths;
+      for (auto& column : names) {
+        if (!table_) column = name + "." + column;
+        paths.push_back(column.data());
+      }
+      rows_ =
+          table_ ? tsfile_reader_query_table(
+                       reader_, name.c_str(), paths.data(), paths.size(),
+                       INT64_MIN, INT64_MAX, 0, -1, nullptr, 0, &error)
+                 : tsfile_reader_query_tree(reader_, paths.data(), paths.size(),
+                                            INT64_MIN, INT64_MAX, &error);
+    }
     check(error, "Query");
     if (!rows_) fail("Missing result set");
     meta_ = tsfile_result_set_get_metadata(rows_);
@@ -127,7 +154,7 @@ class Reader {
     val actual = val::array();
     for (int i = 1; i < meta_.column_num; ++i) {
       std::string column(meta_.column_names[i]);
-      if (!table_ && column.rfind(name + ".", 0) == 0)
+      if (!table_ && !aligned && column.rfind(name + ".", 0) == 0)
         column.erase(0, name.size() + 1);
       actual.set(i - 1, column);
     }
@@ -145,8 +172,7 @@ class Reader {
         break;
       }
       val row = val::array();
-      for (int j = 0; j < meta_.column_num; ++j)
-        row.set(j, cell(j + 1, bytes));
+      for (int j = 0; j < meta_.column_num; ++j) row.set(j, cell(j + 1, bytes));
       batch.set(i, row);
     }
     return batch;
@@ -176,7 +202,8 @@ class Reader {
       }
       case TS_DATATYPE_TIMESTAMP:
       case TS_DATATYPE_INT64: {
-        const auto n = tsfile_result_set_get_value_by_index_int64_t(rows_, index);
+        const auto n =
+            tsfile_result_set_get_value_by_index_int64_t(rows_, index);
         // Never round timestamps or >15-digit integers through Excel doubles.
         if (index == 1 || type == TS_DATATYPE_TIMESTAMP ||
             n > 999999999999999LL || n < -999999999999999LL)
@@ -216,6 +243,7 @@ class Reader {
   }
 
   bool table_ = false;
+  excel::TreeIndex index_;
   TsFileReader reader_ = nullptr;
   ResultSet rows_ = nullptr;
   ResultSetMetaData meta_{};
