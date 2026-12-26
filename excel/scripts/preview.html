@@ -1,0 +1,120 @@
+<!--
+
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>TsFile Importer · Preview manifest</title>
+  <style>
+    body { margin: 3em auto; max-width: 42em; padding: 0 1em; font: 16px/1.6 system-ui, sans-serif; color: #242132; }
+    h1 { font-size: 1.5em; }
+    label { font-weight: 600; }
+    input { display: block; box-sizing: border-box; width: 100%; margin: .5em 0; padding: .6em; font: inherit; }
+    a { color: #57339e; margin-right: 1em; }
+    button { font: inherit; padding: .5em 1em; color: white; border: none; border-radius: 4px; background: #6738bd; }
+    button:disabled { background: #655d71; }
+    output { display: block; overflow-wrap: anywhere; margin-bottom: 1em; }
+    [aria-invalid=true] + output { color: #9a2b16; }
+  </style>
+</head>
+<body>
+  <h1>TsFile Importer · <span id="title">Preview manifest</span></h1>
+  <p id="intro">Host the contents of <code>dist/site/</code> on an HTTPS site accessible to testers.
+    Enter its URL to generate the XML locally. Open the preview and try both samples before sharing.</p>
+  <label for="base" id="label">HTTPS directory or taskpane.html URL</label>
+  <input type="url" id="base" placeholder="https://your-host.example/tsfile-excel/"
+    autocomplete="off" spellcheck="false" aria-describedby="feedback">
+  <output id="feedback" for="base"></output>
+  <button type="button" id="download" disabled>Download TsFile-Excel-Preview.xml</button>
+  <p>
+    <a id="preview" target="_blank" rel="noopener noreferrer" hidden>Preview</a>
+    <a id="help" target="_blank" rel="noopener noreferrer" hidden>Help and privacy</a>
+  </p>
+  <script>
+    const template = __MANIFEST__;
+    const byId = id => document.getElementById(id);
+    const input = byId('base');
+    const download = byId('download');
+    const preview = byId('preview');
+    const help = byId('help');
+    const zh = /^zh/i.test(navigator.language);
+    if (zh) {
+      document.documentElement.lang = 'zh-CN';
+      byId('title').textContent = '生成试用清单';
+      byId('intro').textContent = '将 dist/site/ 的内容部署到测试者可访问的 HTTPS 站点。输入地址后在本机生成 XML。分发前请打开预览页，试读两份示例。';
+      byId('label').textContent = 'HTTPS 目录或 taskpane.html 地址';
+      download.textContent = '下载 TsFile-Excel-Preview.xml';
+      preview.textContent = '打开预览页';
+      help.textContent = '帮助与隐私说明';
+    }
+
+    function configure() {
+      download.disabled = preview.hidden = help.hidden = true;
+      input.removeAttribute('aria-invalid');
+      byId('feedback').textContent = '';
+      const raw = input.value.trim();
+      if (!raw) return;
+      try {
+        const url = new URL(raw);
+        const host = url.hostname.replace(/\.$/, '');
+        const local = /(^|\.)(localhost|example|invalid|example\.(org|net|com)|localdomain)$/.test(host)
+          || /^(127\.|0\.|\[::1?\]$|\[::ffff:7f)/.test(host);
+        if (url.protocol !== 'https:' || url.username || url.password || /[?#\\]/.test(raw) || local) {
+          throw Error();
+        }
+        if (url.pathname.endsWith('/taskpane.html')) url.pathname = url.pathname.slice(0, -'taskpane.html'.length);
+        if (/\.(xml|html?|js|wasm|zip)\/?$/i.test(url.pathname)) throw Error();
+        if (!url.pathname.endsWith('/')) url.pathname += '/';
+        preview.href = new URL('taskpane.html', url).href;
+        help.href = new URL('support.html', url).href;
+        byId('feedback').textContent = preview.href;
+        download.disabled = preview.hidden = help.hidden = false;
+        return url.href;
+      } catch {
+        input.setAttribute('aria-invalid', 'true');
+        byId('feedback').textContent = zh
+          ? '请输入测试者可访问的 HTTPS 目录地址，不能包含凭据、参数或片段。'
+          : 'Use a shared HTTPS directory without credentials, query or fragment.';
+      }
+    }
+
+    input.addEventListener('input', configure);
+    download.addEventListener('click', () => {
+      const base = configure();
+      if (!base) return;
+      const xml = template.replaceAll('__HOSTED_BASE__/', () => base.replaceAll('&', '&amp;'));
+      const file = URL.createObjectURL(new Blob([xml], { type: 'application/xml;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = file;
+      link.download = 'TsFile-Excel-Preview.xml';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(file), 30000);
+    });
+    configure();
+  </script>
+</body>
+</html>
