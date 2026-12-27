@@ -36,6 +36,7 @@ and query capabilities.
 | [SQLite](sqlite/README.md) | Combine SQLite's mutable data with compressed historical data in TsFile, with SQL access through a single logical table. |
 | [DuckDB](duckdb/README.md) | Query TsFile with DuckDB SQL and export query results to TsFile. |
 | [VS Code](vscode/README.md) | Open local TsFile data in a read-only editor, inspect metadata, plot time series, and export filtered rows. |
+| [LabVIEW](labview/README.md) | Read and write multi-channel TsFile data from a Call Library Function Node and close rotated files in the background. |
 
 ## Development
 
