@@ -20,9 +20,12 @@
 #include <emscripten/bind.h>
 #include <tsfile/cwrapper/errno_define_c.h>
 #include <tsfile/cwrapper/tsfile_cwrapper.h>
+#include <tsfile/reader/tsfile_reader.h>
 
 #include <cstdint>
 #include <memory>
+#include <new>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -39,6 +42,28 @@ void fail(const std::string& message) {
 void check(ERRNO code, const char* operation) {
   if (code == RET_OOM) fail("memory");
   if (code) fail(std::string(operation) + " (" + std::to_string(code) + ")");
+}
+
+// The C API reparses full paths, so root.d / a.b would query root.d.a / b.
+// Pass the two components to the SDK separately, even for a single series.
+int queryDevice(TsFileReader reader, std::string device,
+                std::vector<std::string>& columns,
+                storage::ResultSet*& result) {
+  try {
+    auto query = std::make_unique<storage::QueryExpression>();
+    for (auto& column : columns) {
+      storage::Path path(device, column);
+      if (path.device_id_->get_device_name() != device) return RET_INVALID_PATH;
+      query->add_select_series(path);
+    }
+    // TsFileReader takes ownership of the expression, including on failure.
+    auto* source = static_cast<storage::TsFileReader*>(reader);
+    return source->query(query.release(), result);
+  } catch (const std::bad_alloc&) {
+    return RET_OOM;
+  } catch (const std::runtime_error&) {
+    return RET_INVALID_PATH;
+  }
 }
 
 struct Catalog {
@@ -126,22 +151,17 @@ class Reader {
     const bool aligned = device != index_.end() && !device->second.empty() &&
                          device->second.front().name.empty();
     ERRNO error = 0;
-    if (aligned) {
-      storage::ResultSet* result = nullptr;
-      error = excel::queryAligned(kPath, device->second, result);
-      rows_ = result;
+    if (table_) {
+      std::vector<char*> fields;
+      for (auto& column : names) fields.push_back(column.data());
+      rows_ = tsfile_reader_query_table(reader_, name.c_str(), fields.data(),
+                                        fields.size(), INT64_MIN, INT64_MAX, 0,
+                                        -1, nullptr, 0, &error);
     } else {
-      std::vector<char*> paths;
-      for (auto& column : names) {
-        if (!table_) column = name + "." + column;
-        paths.push_back(column.data());
-      }
-      rows_ =
-          table_ ? tsfile_reader_query_table(
-                       reader_, name.c_str(), paths.data(), paths.size(),
-                       INT64_MIN, INT64_MAX, 0, -1, nullptr, 0, &error)
-                 : tsfile_reader_query_tree(reader_, paths.data(), paths.size(),
-                                            INT64_MIN, INT64_MAX, &error);
+      storage::ResultSet* result = nullptr;
+      error = aligned ? excel::queryAligned(kPath, device->second, result)
+                      : queryDevice(reader_, name, names, result);
+      rows_ = result;
     }
     check(error, "Query");
     if (!rows_) fail("Missing result set");
@@ -151,11 +171,14 @@ class Reader {
 
     // Column 1 is the time axis. Let the caller match the rest by name,
     // since the SDK can return a different projection order.
+    const std::string prefix = !table_ && !aligned ? name + "." : "";
     val actual = val::array();
     for (int i = 1; i < meta_.column_num; ++i) {
       std::string column(meta_.column_names[i]);
-      if (!table_ && !aligned && column.rfind(name + ".", 0) == 0)
-        column.erase(0, name.size() + 1);
+      if (!prefix.empty()) {
+        if (column.rfind(prefix, 0) != 0) fail("schema");
+        column.erase(0, prefix.size());
+      }
       actual.set(i - 1, column);
     }
     return actual;

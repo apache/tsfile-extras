@@ -19,6 +19,8 @@
 
 #include "../native/tree_scan.h"
 
+#include <emscripten/emscripten.h>
+#include <sys/stat.h>
 #include <tsfile/reader/result_set.h>
 #include <tsfile/writer/tsfile_writer.h>
 
@@ -40,6 +42,38 @@ void require(bool ok, const char* message) {
     std::fprintf(stderr, "Failed: %s\n", message);
     std::exit(1);
   }
+}
+
+void verifyDottedMeasurements() {
+  require(!mkdir("/input", 0755), "create reader mount point");
+  storage::TsFileWriter writer;
+  require(!writer.open("/input/data.tsfile"), "open tree writer");
+  writer.set_generate_table_schema(false);
+  auto put = [&](const std::string& name, const std::string& key,
+                 int64_t value) {
+    storage::MeasurementSchema schema(key, common::INT64, common::PLAIN,
+                                      common::UNCOMPRESSED);
+    require(!writer.register_timeseries(name, schema), "register series");
+    storage::TsRecord row(7, name);
+    require(!row.add_point(key, value), "add point");
+    require(!writer.write_record(row), "write point");
+  };
+  put("root.d", "a.b", 11);
+  put("root.d.a", "b", 22);
+  require(!writer.close(), "close tree writer");
+
+  // Both series spell root.d.a.b. Exercise the same bindings as the worker.
+  EM_ASM({
+    const assert = require('node:assert/strict');
+    const reader = new Module.Reader();
+    const results = new Map();
+    for (const { name, columns } of reader.open().objects) {
+      results.set(name, [reader.query(name, columns), reader.read(2)]);
+    }
+    reader.delete();
+    assert.deepEqual(results.get('root.d'), [['a.b'], [['7', 11]]]);
+    assert.deepEqual(results.get('root.d.a'), [['b'], [['7', 22]]]);
+  });
 }
 
 void generate() {
@@ -114,6 +148,8 @@ void verify() {
 
 int main() {
   require(!storage::libtsfile_init(), "initialize SDK");
+  verifyDottedMeasurements();
+  std::puts("Passed dotted tree measurements");
   require(!storage::set_max_degree_of_index_node(4), "multi-level index");
   generate();
   verify();

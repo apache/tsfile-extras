@@ -49,8 +49,8 @@ target_link_options(reader PRIVATE
   -sEXPORTED_RUNTIME_METHODS=FS,WORKERFS
 )
 
-# Generate and read a synthetic file inside the test's in-memory filesystem.
-add_executable(tree_scan_test EXCLUDE_FROM_ALL test/tree_scan_test.cpp)
+# Generate and read synthetic files inside the test's in-memory filesystem.
+add_executable(tree_scan_test EXCLUDE_FROM_ALL test/tree_scan_test.cpp native/reader.cpp)
 target_link_libraries(tree_scan_test PRIVATE tree_scan)
-target_link_options(tree_scan_test PRIVATE -sENVIRONMENT=node -sEXIT_RUNTIME=1)
+target_link_options(tree_scan_test PRIVATE -lembind -sENVIRONMENT=node -sEXIT_RUNTIME=1)
 set_target_properties(tree_scan_test PROPERTIES SUFFIX ".cjs")

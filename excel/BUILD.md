@@ -41,7 +41,7 @@ npm run smoke
 ```
 
 The build consumes `TsFile::tsfile` and the public
-`tsfile/cwrapper/tsfile_cwrapper.h` API. The large tree scan also depends
+`tsfile/cwrapper/tsfile_cwrapper.h` API. Tree queries also depend
 on SDK internals described below. The build does not fetch or build TsFile.
 The staging script renders the [TsFile icon](../vscode/resources/tsfile.svg)
 and copies the [table](../vscode/test/fixtures/complex_table.tsfile) and
@@ -108,7 +108,13 @@ The writer splits large requests below the
 and tracks newly created worksheet IDs for cleanup. Keep the worker,
 JavaScript modules and Wasm file on the same origin.
 
-### Large tree indexes
+### Tree queries
+
+The C API parses full tree paths, which can conflate a measurement named
+`a.b` on `root.d` with `b` on `root.d.a`. [The reader](native/reader.cpp)
+uses the SDK's two-argument C++ `Path` constructor and `QueryExpression`
+to pass each device and measurement separately. This relies on the C reader
+handle wrapping a `storage::TsFileReader*`. Table queries use the C API.
 
 In a fragmented tree file the chunk statistics of one device can exceed
 the available Wasm memory when materialized together. For tree metadata
@@ -117,8 +123,7 @@ index and skips chunk lists during schema discovery. For aligned devices
 the reader then advances one cursor per series alongside the shared clock.
 The SDK decodes the pages, with a 16 MiB read cache for the small data
 reads. The cursor windows start at 1–128 KiB per series and can grow to
-8 MiB for an individual metadata record. Non-aligned device queries and
-table queries still use the standard C API.
+8 MiB for an individual metadata record.
 
 This path relies on the installed C++ implementation headers for
 `TsFileIOReader`, `DeviceMetaIterator`, `TimeseriesIndex`, `ChunkMeta`,
@@ -132,7 +137,8 @@ test when changing SDK revisions.
 - `npm test` exercises projection, name collisions, cell types, payload
   splitting, sheet continuation and rollback against an in-memory workbook.
 - `npm run test:tree` builds a separate Wasm test and runs it in Node.js.
-  It creates a synthetic aligned file with many small chunks in memory and
+  It checks dotted measurement names across devices through the worker's
+  reader bindings, then creates an aligned file with many small chunks and
   verifies sparse values, long string statistics, index and row boundaries,
   and detection of a truncated chunk list.
 - `npm run smoke` uses installed Google Chrome. `BROWSER=webkit npm run smoke`

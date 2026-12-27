@@ -146,6 +146,19 @@ test('failure and cancellation remove only worksheets created by the active impo
   }
 });
 
+test('cancelling during the final sync rolls back all newly visible sheets', async () => {
+  const excel = mockOffice();
+  const items = excel.context.workbook.worksheets.items;
+  const controller = new AbortController();
+  const reader = { async *rows() { yield [['7', 11]]; } };
+  const tables = [...selection, { ...selection[0], index: 2, name: 'table2' }];
+  excel.context.sync = async () => {
+    if (items.some((sheet) => sheet.active)) controller.abort(Error('cancelled'));
+  };
+  await assert.rejects(importSheets(excel, reader, tables, controller.signal, noop), /cancelled/);
+  assert.deepEqual(items.map((sheet) => sheet.name), ['Table1']);
+});
+
 test('a schema-only table produces a visible header, preserving existing sheets', async () => {
   const excel = mockOffice();
   const reader = { async *rows() {} };

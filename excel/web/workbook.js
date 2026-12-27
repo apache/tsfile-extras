@@ -102,9 +102,8 @@ async function rollback(excel, ids) {
     const sheets = context.workbook.worksheets;
     sheets.load('items/id');
     await context.sync();
-    for (const sheet of sheets.items) {
-      if (ids.has(sheet.id)) sheet.delete();
-    }
+    const created = sheets.items.filter((sheet) => ids.has(sheet.id));
+    for (const sheet of created) sheet.delete();
     await context.sync();
   });
 }
@@ -168,6 +167,7 @@ export async function importSheets(excel, reader, selection, signal, progress) {
       }
       created[0].sheet.activate();
       await context.sync();
+      signal.throwIfAborted();
       return { total, names: created.map((p) => p.name) };
     });
   } catch (error) {
