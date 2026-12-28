@@ -1,0 +1,94 @@
+<!--
+
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TsFile Importer · Help and privacy</title>
+  <link rel="icon" href="icon-32.png">
+  <link rel="stylesheet" href="pane.css">
+</head>
+<body>
+  <main class="guide">
+    <header>
+      <img width="29" height="29" src="icon-64.png" alt="">
+      <h1>TsFile Importer</h1>
+    </header>
+    <a href="#zh" lang="zh-CN">简体中文</a>
+    <h2>Import a file</h2>
+    <p>In an editable Excel workbook, choose <strong>Home → Open TsFile</strong>.
+      Select a local file or try one of the samples. Click a table name to preview
+      up to five rows. Select the tables to import and choose <strong>Import</strong>.
+      Tree data uses one sheet with Time, DeviceId and a column per measurement.</p>
+    <p>Each import creates new worksheets. Keep the task pane open until the
+      import finishes. If Excel closes unexpectedly, check for hidden sheets
+      before trying again. The source file stays unchanged.</p>
+    <h2>Troubleshooting</h2>
+    <p>Use a current Excel host with ExcelApi 1.16 and WebAssembly. If the sample
+      works but a file fails, check that the file is complete, unencrypted,
+      and uses an encoding supported by the Apache TsFile C++ reader.
+      Try a single table if memory is limited.</p>
+    <p><a href="https://github.com/apache/tsfile-extras/issues">Report an issue</a>
+      with your Excel version, platform and error message. Remove sensitive
+      information before posting. Issues are public.</p>
+    <h2 id="privacy">Privacy</h2>
+    <p>The add-in reads your selected file in a local browser worker. It does
+      not upload that file to an add-in service, record its contents in analytics
+      or save a separate copy in browser storage. The worker is discarded
+      after import, cancellation or a file change.</p>
+    <p>Excel provides access to this workbook so the add-in can check worksheet
+      names, create sheets and write the data you select. Imported data becomes
+      part of the workbook. Excel may save, sync and share it according to your
+      workbook and organization settings. Delete the imported sheets in Excel
+      to remove them from the current workbook.</p>
+    <p>The host serves the add-in files and optional samples over HTTPS.
+      Office.js loads from Microsoft. As with other web requests, those servers
+      can receive network information such as your IP address. See the
+      <a href="https://privacy.microsoft.com/privacystatement">Microsoft Privacy Statement</a>.</p>
+    <section lang="zh-CN" id="zh">
+      <h2>使用方法</h2>
+      <p>在可编辑的 Excel 工作簿中选择“开始 → 打开 TsFile”，选择本地文件或试用示例。
+        点击表名可预览前五行。勾选后点击“导入”，每张表写入独立工作表。
+        树模型按设备对齐，前两列是 Time 和 DeviceId，之后每个测点一列。</p>
+      <p>导入时请保持任务窗格打开。如果 Excel 意外关闭，请在重试前检查是否有新增的隐藏工作表。
+        源文件保持不变。</p>
+      <h2>遇到问题</h2>
+      <p>请使用支持 ExcelApi 1.16 和 WebAssembly 的 Excel。若示例能打开而本地文件读取失败，
+        请检查文件是否完整、是否加密、编码是否受 TsFile C++ 读取器支持。内存不足时可单独导入一张表。
+        如需<a href="https://github.com/apache/tsfile-extras/issues">反馈问题</a>，请说明平台、Excel 版本及错误信息。
+        反馈区公开可见，请勿上传敏感数据。</p>
+      <h2>隐私说明</h2>
+      <p>插件通过本地浏览器工作线程读取文件，不向插件服务器上传该文件，不收集文件内容用于分析，
+        也不在浏览器存储中保存副本。导入完成、取消或更换文件时会释放读取线程。</p>
+      <p>插件使用工作簿权限检查工作表名称、新建工作表和写入所选数据。导入的数据成为工作簿的一部分，
+        Excel 可能根据工作簿和组织设置保存、同步或共享数据。删除导入的工作表可从当前工作簿中移除相应数据。</p>
+      <p>插件及示例文件通过 HTTPS 加载，Office.js 由微软提供。相应服务器可能收到 IP 地址等网络信息。
+        详见<a href="https://privacy.microsoft.com/zh-cn/privacystatement">微软隐私声明</a>。</p>
+    </section>
+  </main>
+  <footer>
+    <a href="LICENSE.txt">Apache License 2.0</a> · <a href="NOTICE.txt">Notice</a> ·
+    <a href="THIRD-PARTY.txt">Third-party notices</a>
+  </footer>
+</body>
+</html>

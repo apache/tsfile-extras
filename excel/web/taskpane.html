@@ -1,0 +1,114 @@
+<!--
+
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TsFile Importer</title>
+  <link rel="icon" href="icon-32.png">
+  <link rel="stylesheet" href="pane.css">
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script type="module" src="pane.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img width="29" height="29" src="icon-64.png" alt="">
+      <h1 data-text="title">Open TsFile</h1>
+    </header>
+    <input id="file" type="file" accept=".tsfile" hidden>
+    <section id="landing">
+      <div id="drop">
+        <svg viewBox="0 0 256 94" width="256" aria-hidden="true" fill="none">
+          <defs>
+            <pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse">
+              <circle cx="1.5" cy="1.5" r="1" fill="#CAC1DC"/>
+            </pattern>
+          </defs>
+          <path fill="url(#grid)" d="M0 0h256v94H0z"/>
+          <g stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+            <path stroke="#6738BD" d="M4 47h17l14-27 18 43 15-27 15 11h14l15-26 12 12h37"/>
+            <path stroke="#168262" d="M4 66h19l11-8 12 7h15l22-44 13 44 12-13 13 11h40"/>
+          </g>
+          <g fill="#6738BD"><circle cx="35" cy="20" r="4"/><circle cx="112" cy="21" r="4"/></g>
+          <g fill="#168262"><circle cx="83" cy="21" r="4"/><circle cx="108" cy="52" r="4"/></g>
+          <rect x="150" y="11" width="96" height="72" rx="5" fill="#fff" stroke="#B8ADCD"/>
+          <path d="M150 16q0-5 5-5h86q5 0 5 5v8h-96z" fill="#6738BD"/>
+          <path d="M182 24v59m32-59v59m-64-44h96m-96 15h96m-96 15h96" stroke="#D5CFDF"/>
+          <g stroke-width="4" stroke-linecap="round">
+            <path stroke="#9678D4" d="M158 32h15m-15 15h15m-15 15h15m-15 14h15"/>
+            <path stroke="#168262" d="M191 32h10m-10 30h14m17-15h14m-14 29h9"/>
+          </g>
+        </svg>
+        <button id="choose" class="primary" data-text="choose"></button>
+        <p data-text="drop"></p>
+      </div>
+      <h2 data-text="try"></h2>
+      <button class="sample" data-sample="table">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></svg>
+        <span><strong data-text="table"></strong><small data-text="tables"></small></span>
+      </button>
+      <button class="sample" data-sample="tree">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="5" rx="1"/><rect x="13" y="10" width="8" height="4" rx="1"/><rect x="13" y="17" width="8" height="4" rx="1"/><path d="M6 8v9q0 2 2 2h5M6 12h7"/></svg>
+        <span><strong data-text="tree"></strong><small data-text="devices"></small></span>
+      </button>
+    </section>
+    <section id="inspect" hidden>
+      <div class="file-info">
+        <div><strong id="filename"></strong><small id="summary"></small></div>
+        <button id="change" class="link" data-text="change"></button>
+      </div>
+      <div id="tables">
+        <div class="line">
+          <h2 data-text="selection"></h2>
+          <label><input type="checkbox" id="all"><span data-text="all"></span></label>
+        </div>
+        <div id="list"></div>
+      </div>
+      <p id="layout"></p>
+      <div class="line">
+        <h2 data-text="preview"></h2>
+        <small id="dimensions"></small>
+      </div>
+      <div id="gridbox" tabindex="0" role="region">
+        <table id="preview"></table>
+      </div>
+      <p id="empty" data-text="noRows" hidden></p>
+      <p id="host" hidden></p>
+      <button id="import" class="primary" disabled></button>
+    </section>
+    <section id="result" hidden>
+      <h2 data-text="complete"></h2>
+      <p id="totals"></p>
+      <ul id="sheets"></ul>
+      <button class="primary" id="again" data-text="again"></button>
+    </section>
+    <div id="feedback" role="status" aria-live="polite"></div>
+    <button id="cancel" data-text="cancel" hidden></button>
+  </main>
+  <footer>
+    <p data-text="privacy"></p>
+    <a href="support.html" target="_blank" rel="noopener" data-text="help"></a>
+  </footer>
+</body>
+</html>

@@ -36,6 +36,8 @@ private copy of TsFile inside an integration.
 - **SQLite:** the SQLite extension, including logical tables, sealing, and export.
 - **DuckDB:** the DuckDB extension, SQL interface, and host-specific packaging.
 - **VS Code** provides a read-only custom editor and a native TsFile reader.
+- **Excel** reads a local file in a WebAssembly worker linked to the static
+  TsFile SDK. The Office.js task pane writes batches into new worksheets.
 
 Modules have independent build requirements. Working on one integration should
 not require installing the other systems. Shared build helpers should be added
